@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Factura Electrónica - PALMA Software</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<!-- Importación de la librería html2pdf para la exportación interactiva a PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  *, *::before, *::after { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0; 
+  }
+
+  :root {
+    --green:      #00823b;
+    --green-dark: #00662e;
+    --green-bg:   #dbebd5;
+    --green-mid:  #c2dec0;
+    --white:      #ffffff;
+    --ink:        #1f2937;
+    --gray-bg:    #ededed;
+    --err:        #c0392b;
+    --err-bg:     #fdf0ef;
+    --ok-bg:      #c3e6cb;
+    --line:       #b8dfc2;
+    --mist:       #e8f5eb;
+  }
+
+  body {
+    font-family: 'Montserrat', sans-serif;
+    background-color: var(--gray-bg);
+    min-height: 100vh;
+    color: var(--ink);
+    padding: 20px 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  /* ── BARRA DE BÚSQUEDA SUPERIOR (IDÉNTICA EN AMBAS IMÁGENES) ── */
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+  }
+
+  .search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: var(--white);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    color: #555;
+    font-weight: 500;
+  }
+  .search-input::placeholder { color: #b5b5b5; }
+
+  .btn-search {
+    background: var(--green);
+    color: var(--white);
+    border: none;
+    border-radius: 10px;
+    padding: 16px 45px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .btn-search:hover { background: var(--green-dark); }
+
+  .close-btn {
+    background: var(--white);
+    color: var(--green);
+    border: none;
+    border-radius: 10px;
+    width: 52px;
+    height: 52px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .2s;
+  }
+  .close-btn:hover { background: #f5f5f5; }
+
+  /* ── FILA DE FILTROS + TÍTULO ── */
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 5px;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+
+  .filter-group {
+    display: flex;
+    gap: 10px;
+  }
+
+  .filter-btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 12px;
+    background: var(--white);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: #a8a8a8;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .filter-btn.active, .filter-btn:hover { 
+    color: var(--green); 
+    background: var(--white);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  /* Selector de vista dinámico (Formulario vs Historial) */
+  .view-switcher {
+    display: flex;
+    background: #e0e0e0;
+    padding: 4px;
+    border-radius: 10px;
+    gap: 4px;
+  }
+  .view-tab {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: #666;
+    background: transparent;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .view-tab.active {
+    background: var(--white);
+    color: var(--green);
+  }
+
+  .page-title {
+    font-weight: 900;
+    font-size: 32px;
+    color: var(--green);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── SECCIONES DE VISTA (CONTENEDORES PRINCIPALES) ── */
+  .view-section {
+    display: none;
+    width: 100%;
+  }
+  .view-section.active {
+    display: block;
+  }
+
+  /* VISTA 1: COLUMNAS DE REGISTRO (FORMULARIOS) */
+  .columns-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    width: 100%;
+    align-items: start;
+  }
+  @media(max-width: 768px) { .columns-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--white);
+    border-radius: 24px;
+    padding: 35px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 540px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+  }
+
+  .card-title {
+    font-weight: 800; 
+    font-size: 24px;
+    color: var(--green);
+    text-transform: uppercase;
+    margin-bottom: 30px;
+    letter-spacing: 0.5px;
+  }
+
+  .field-group { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 14px; 
+    margin-bottom: 30px; 
+    width: 100%;
+  }
+  
+  .field { 
+    position: relative; 
+    width: 100%;
+  }
+
+  .field input,
+  .field select {
+    width: 100%;
+    padding: 16px 45px 16px 24px;
+    border: none;
+    border-radius: 18px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px; 
+    font-weight: 600;
+    color: var(--green-dark);
+    background: var(--green-bg);
+    outline: none;
+    appearance: none;
+    transition: background .15s;
+  }
+  .field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2300823b' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 22px center;
+  }
+  .field input::placeholder { color: #9bbfa2; }
+  .field input:focus, .field select:focus { background: var(--green-mid); }
+
+  /* Estados dinámicos de validación visual */
+  .field input.is-error, .field select.is-error {
+    background: var(--err-bg);
+    border: 1.5px solid var(--err);
+    color: var(--err);
+  }
+  .field input.is-ok, .field select.is-ok {
+    background: var(--green-bg);
+  }
+
+  /* Icono de estado a la derecha */
+  .field .si {
+    position: absolute; 
+    right: 18px; 
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px; 
+    height: 18px;
+    pointer-events: none; 
+    opacity: 0; 
+    transition: opacity .2s;
+    display: flex;
+    align-items: center;
+  }
+  .field .si.show { opacity: 1; }
+
+  /* Error inline sutil */
+  .field .ferr {
+    font-size: 11px; 
+    color: var(--err);
+    margin-top: 4px; 
+    padding-left: 15px;
+    display: none;
+  }
+  .field .ferr.show { display: block; }
+
+  /* BOTONES GENERAR */
+  .btn-gen {
+    width: 55%; 
+    padding: 16px;
+    border: none;
+    border-radius: 14px;
+    background: var(--green);
+    color: var(--white);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px; 
+    font-weight: 800;
+    letter-spacing: 1px; 
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-top: auto;
+    transition: background .2s;
+    box-shadow: 0 4px 12px rgba(0, 130, 59, 0.2);
+  }
+  .btn-gen:hover { background: var(--green-dark); }
+
+
+  /* VISTA 2: TABLA DE HISTORIAL (COMPLETAMENTE IDÉNTICA A LA IMAGEN 2) */
+  .table-card {
+    background: var(--white);
+    border-radius: 24px;
+    padding: 40px;
+    min-height: 540px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+  }
+
+  .invoice-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .invoice-table th {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+    padding-bottom: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid #f3f4f6;
+  }
+
+  .invoice-table td {
+    padding: 18px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #4b5563;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  .invoice-table tbody tr:hover td {
+    background-color: #f9fafb;
+  }
+
+  .pdf-btn {
+    background: #00823b;
+    border: none;
+    color: var(--white);
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    transition: background 0.2s;
+  }
+  .pdf-btn:hover { background: var(--green-dark); }
+
+  .no-data {
+    text-align: center;
+    color: #9ca3af;
+    padding: 50px 0;
+    font-weight: 500;
+    font-style: italic;
+  }
+
+  /* Ocultar input de fecha nativo elegantemente */
+  #date-picker {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ── BARRA DE ESTADO INFERIOR ── */
+  .status-bar {
+    padding: 14px 20px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--mist);
+    display: flex; 
+    align-items: center; 
+    gap: 12px;
+    font-size: 13px; 
+    font-weight: 600; 
+    color: var(--green);
+    margin-top: 10px;
+  }
+  .status-dot {
+    width: 10px; 
+    height: 10px; 
+    border-radius: 50%;
+    background: var(--green); 
+    flex-shrink: 0;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(0,130,59,.5); }
+    50%      { box-shadow: 0 0 0 6px rgba(0,130,59,0); }
+  }
+
+  /* ── CONTENEDOR DE EMERGENTES (TOASTS) ── */
+  #toast-stack {
+    position: fixed; 
+    bottom: 25px; 
+    right: 25px;
+    display: flex; 
+    flex-direction: column; 
+    gap: 10px;
+    z-index: 9999; 
+    pointer-events: none;
+  }
+  .toast {
+    display: flex; 
+    align-items: flex-start; 
+    gap: 12px;
+    padding: 14px 18px; 
+    border-radius: 10px;
+    min-width: 290px; 
+    max-width: 380px;
+    font-size: 13px; 
+    font-weight: 500; 
+    line-height: 1.4;
+    box-shadow: 0 6px 24px rgba(0,0,0,.1);
+    animation: toastIn .3s cubic-bezier(.34,1.56,.64,1) both;
+    pointer-events: auto;
+  }
+  .toast.removing { animation: toastOut .25s ease forwards; }
+  .toast.error   { background: var(--err-bg); color: var(--err); border: 1.5px solid #f0a89f; }
+  .toast.success { background: var(--mist);   color: var(--green); border: 1.5px solid var(--line); }
+  .toast-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; }
+  .toast-body { flex: 1; }
+  .toast-title { font-weight: 800; font-size: 13px; margin-bottom: 2px; }
+  .toast-msg   { font-size: 12px; opacity: .9; }
+  .toast-close {
+    background: none; border: none; cursor: pointer;
+    opacity: .5; font-size: 18px; color: inherit; transition: opacity .15s;
+  }
+  .toast-close:hover { opacity: 1; }
+
+  @keyframes toastIn  { from { opacity:0; transform:translateY(15px) scale(.95); } to { opacity:1; transform:none; } }
+  @keyframes toastOut { to   { opacity:0; transform:translateX(30px); } }
+</style>
+</head>
+<body>
+
+  <!-- BARRA DE BÚSQUEDA INTERACTIVA -->
+  <div class="search-bar">
+    <input type="text" id="search-input"
+      placeholder="Buscar por número de factura, nombre de cliente o identificación..." 
+      class="search-input" onkeyup="handleSearchSearchbar(event)">
+    <button class="btn-search" onclick="executeSearch()">BUSCAR</button>
+    <button class="close-btn" onclick="salir()">✕</button>
+  </div>
+
+  <!-- FILTROS + TÍTULO -->
+  <div class="top-row">
+    <div class="filter-group">
+      <button id="f-recent" class="filter-btn active" onclick="applyFilter('recent', this)">Más recientes</button>
+      <button id="f-old" class="filter-btn" onclick="applyFilter('old', this)">Más Antiguas</button>
+      <button id="f-date" class="filter-btn" onclick="openDatePicker(this)">Filtrar por fecha</button>
+      <input type="date" id="date-picker" onchange="filterByDate(this.value)">
+    </div>
+
+    <div class="view-switcher">
+      <button id="tab-form" class="view-tab active" onclick="switchView('form')">📝 REGISTRO</button>
+      <button id="tab-table" class="view-tab" onclick="switchView('table')">📋 HISTORIAL (TABLA)</button>
+    </div>
+
+    <div class="page-title">Factura Electrónica</div>
+  </div>
+
+  <!-- VISTA 1: FORMULARIOS DE REGISTRO -->
+  <div id="view-form" class="view-section active">
+    <div class="columns-grid">
+
+      <!-- FORMULARIO EMPRESA -->
+      <div class="card">
+        <div class="card-title">Empresa</div>
+        <div class="field-group">
+          <div class="field">
+            <input id="e_razon" type="text" placeholder="Razón social" oninput="vText(this)">
+            <span class="si" id="e_razon_si"></span>
+            <div class="ferr" id="e_razon_err"></div>
+          </div>
+          <div class="field">
+            <input id="e_nit" type="text" placeholder="NIT" maxlength="12" oninput="vNIT(this)">
+            <span class="si" id="e_nit_si"></span>
+            <div class="ferr" id="e_nit_err"></div>
+          </div>
+          <div class="field">
+            <select id="e_regimen" onchange="vSelect(this)">
+              <option value="">Régimen Contable</option>
+              <option>Común</option>
+              <option>Simplificado</option>
+              <option>Gran Contribuyente</option>
+              <option>No Responsable de IVA</option>
+            </select>
+            <span class="si" id="e_regimen_si"></span>
+            <div class="ferr" id="e_regimen_err"></div>
+          </div>
+          <div class="field">
+            <input id="e_dir" type="text" placeholder="Dirección" oninput="vText(this)">
+            <span class="si" id="e_dir_si"></span>
+            <div class="ferr" id="e_dir_err"></div>
+          </div>
+          <div class="field">
+            <input id="e_ciudad" type="text" placeholder="Ciudad" oninput="vLetters(this)">
+            <span class="si" id="e_ciudad_si"></span>
+            <div class="ferr" id="e_ciudad_err"></div>
+          </div>
+          <div class="field">
+            <input id="e_resolucion" type="text" placeholder="Resolución de facturación" oninput="vText(this)">
+            <span class="si" id="e_resolucion_si"></span>
+            <div class="ferr" id="e_resolucion_err"></div>
+          </div>
+        </div>
+        <button class="btn-gen" onclick="saveEmpresa()">Generar</button>
+      </div>
+
+      <!-- FORMULARIO CLIENTE -->
+      <div class="card">
+        <div class="card-title">Cliente</div>
+        <div class="field-group">
+          <div class="field">
+            <input id="c_nombre" type="text" placeholder="Nombre o Razón social" oninput="vText(this)">
+            <span class="si" id="c_nombre_si"></span>
+            <div class="ferr" id="c_nombre_err"></div>
+          </div>
+          <div class="field">
+            <select id="c_tipo_id" onchange="vSelect(this)">
+              <option value="">Tipo de identificación</option>
+              <option value="CC">Cédula de Ciudadanía (CC)</option>
+              <option value="NIT">NIT</option>
+              <option value="CE">Cédula de Extranjería (CE)</option>
+              <option value="PAS">Pasaporte (PAS)</option>
+            </select>
+            <span class="si" id="c_tipo_id_si"></span>
+            <div class="ferr" id="c_tipo_id_err"></div>
+          </div>
+          <div class="field">
+            <input id="c_num_id" type="text" placeholder="Número de identificación" maxlength="15" oninput="vNumID(this)">
+            <span class="si" id="c_num_id_si"></span>
+            <div class="ferr" id="c_num_id_err"></div>
+          </div>
+          <div class="field">
+            <input id="c_correo" type="email" placeholder="Correo electrónico" oninput="vEmail(this)">
+            <span class="si" id="c_correo_si"></span>
+            <div class="ferr" id="c_correo_err"></div>
+          </div>
+          <div class="field">
+            <input id="c_ciudad" type="text" placeholder="Ciudad" oninput="vLetters(this)">
+            <span class="si" id="c_ciudad_si"></span>
+            <div class="ferr" id="c_ciudad_err"></div>
+          </div>
+          <div class="field">
+            <select id="c_resp" onchange="vSelect(this)">
+              <option value="">Responsabilidad fiscal</option>
+              <option>O-13 Gran contribuyente</option>
+              <option>O-15 Autorretenedor</option>
+              <option>O-23 Agente de retención IVA</option>
+              <option>O-47 Régimen simple</option>
+              <option>R-99-PN No responsable</option>
+            </select>
+            <span class="si" id="c_resp_si"></span>
+            <div class="ferr" id="c_resp_err"></div>
+          </div>
+        </div>
+        <button class="btn-gen" onclick="saveCliente()">Generar</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- VISTA 2: LISTADO DE FACTURAS EN TABLA -->
+  <div id="view-table" class="view-section">
+    <div class="table-card">
+      <table class="invoice-table">
+        <thead>
+          <tr>
+            <th>ID Factura</th>
+            <th>ID Cliente</th>
+            <th>Fecha</th>
+            <th>Nombre Cliente</th>
+            <th>Total</th>
+            <th>PDF</th>
+          </tr>
+        </thead>
+        <tbody id="invoice-tbody">
+          <!-- Dinámico -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- BARRA DE ESTADO INFERIOR -->
+  <div class="status-bar">
+    <div class="status-dot"></div>
+    <span id="status-msg">Borrador listo · Complete los campos requeridos para sincronizar las vistas</span>
+  </div>
+
+  <!-- STACK DE NOTIFICACIONES TOAST -->
+  <div id="toast-stack"></div>
+
+<script>
+const g = id => document.getElementById(id).value;
+let currentSortFilter = 'recent';
+let selectedDateFilter = '';
+
+// Valores de prueba iniciales si el almacenamiento local está vacío
+if (!localStorage.getItem('facturas_list')) {
+  localStorage.setItem('facturas_list', JSON.stringify([
+    { idFactura: "FE-1001", idCliente: "1023456789", fecha: "2026-05-18", nombreCliente: "Distribuciones Alianza SAS", total: "$1'450.000" },
+    { idFactura: "FE-1002", idCliente: "900123456-1", fecha: "2026-05-19", nombreCliente: "Andrés Mauricio López", total: "$320.000" }
+  ]));
+}
+
+window.onload = () => {
+  renderTable();
+};
+
+function switchView(view) {
+  document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+  
+  if(view === 'form') {
+    document.getElementById('view-form').classList.add('active');
+    document.getElementById('tab-form').classList.add('active');
+  } else {
+    document.getElementById('view-table').classList.add('active');
+    document.getElementById('tab-table').classList.add('active');
+    renderTable();
+  }
+}
+
+function salir(){
+  if(confirm("¿Deseas salir del entorno de PALMA Software?")){
+    window.close();
+    window.location.href = "about:blank";
+  }
+}
+
+const TI={
+  error:  `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+  success:`<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`
+};
+
+function toast(type, title, msg) {
+  const s = document.getElementById('toast-stack');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span class="toast-icon">${TI[type]}</span>
+    <div class="toast-body"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>
+    <button class="toast-close" onclick="dismissT(this.parentElement)">×</button>`;
+  s.appendChild(t);
+  setTimeout(() => dismissT(t), 4000);
+}
+
+function dismissT(el){
+  if(!el || el.classList.contains('removing')) return;
+  el.classList.add('removing');
+  el.addEventListener('animationend', () => el.remove(), {once:true});
+}
+
+function setOk(inp){
+  inp.classList.remove('is-error'); inp.classList.add('is-ok');
+  const si = document.getElementById(inp.id+'_si');
+  if(si){ si.innerHTML = '✓'; si.classList.add('show'); }
+  const e = document.getElementById(inp.id+'_err');
+  if(e){ e.textContent=''; e.classList.remove('show'); }
+}
+
+function setErr(inp, msg){
+  inp.classList.remove('is-ok'); inp.classList.add('is-error');
+  const e = document.getElementById(inp.id+'_err');
+  if(e){ e.textContent = msg; e.classList.add('show'); }
+}
+
+function clr(inp){
+  inp.classList.remove('is-ok','is-error');
+  const si = document.getElementById(inp.id+'_si');
+  if(si){ si.classList.remove('show'); }
+  const e = document.getElementById(inp.id+'_err');
+  if(e){ e.classList.remove('show'); }
+}
+
+function vText(inp){
+  if(!inp.value.trim()){ clr(inp); return false; }
+  setOk(inp); return true;
+}
+
+function vLetters(inp){
+  if(!inp.value){ clr(inp); return false; }
+  if(/\d/.test(inp.value)){
+    inp.value = inp.value.replace(/\d/g, '');
+    setErr(inp, 'Solo letras y espacios');
+    toast('error', 'Carácter no permitido', 'Los números no son válidos en este apartado.');
+    return false;
+  }
+  setOk(inp); return true;
+}
+
+function vNIT(inp){
+  if(!inp.value){ clr(inp); return false; }
+  if(/[a-zA-Z]/.test(inp.value)){
+    inp.value = inp.value.replace(/[a-zA-Z]/g, '');
+    setErr(inp, 'Formato numérico esperado');
+    toast('error', 'Letra detectada', 'El NIT de la empresa solo admite dígitos numéricos.');
+    return false;
+  }
+  setOk(inp); return true;
+}
+
+function vNumID(inp){
+  if(!inp.value){ clr(inp); return false; }
+  if(/[^0-9]/.test(inp.value)){
+    inp.value = inp.value.replace(/[^0-9]/g, '');
+    setErr(inp, 'Solo se permiten dígitos numéricos');
+    toast('error', 'Carácter inválido', 'Los apartados de números no permiten el ingreso de letras.');
+    return false;
+  }
+  setOk(inp); return true;
+}
+
+function vEmail(inp){
+  if(!inp.value){ clr(inp); return false; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inp.value)){ setErr(inp, 'Correo inválido'); return false; }
+  setOk(inp); return true;
+}
+
+function vSelect(sel){
+  if(!sel.value){ setErr(sel, 'Seleccione una opción'); return false; }
+  setOk(sel); return true;
+}
+
+function runAll(list){
+  let ok=true;
+  list.forEach(({id,fn})=>{ const el=document.getElementById(id); if(!fn(el)) ok=false; });
+  return ok;
+}
+
+function saveEmpresa(){
+  const ok = runAll([
+    {id:'e_razon',fn:vText},{id:'e_nit',fn:vNIT},
+    {id:'e_regimen',fn:vSelect},{id:'e_dir',fn:vText},
+    {id:'e_ciudad',fn:vLetters},{id:'e_resolucion',fn:vText}
+  ]);
+  if(!ok){ toast('error','Campos pendientes','Verifique las alertas del formulario Empresa.'); return; }
+  
+  const data = { 
+    razon: g('e_razon'), 
+    nit: g('e_nit'),
+    regimen: g('e_regimen'),
+    dir: g('e_dir'),
+    ciudad: g('e_ciudad'),
+    resolucion: g('e_resolucion')
+  };
+  localStorage.setItem('palma_emp_draft', JSON.stringify(data));
+  toast('success', 'Registro completado', 'Datos de la Empresa guardados localmente.');
+  document.getElementById('status-msg').textContent = `Empresa "${data.razon}" lista en memoria. Complete los datos del Cliente para emitir la factura.`;
+}
+
+function saveCliente(){
+  const ok = runAll([
+    {id:'c_nombre',fn:vText},{id:'c_tipo_id',fn:vSelect},
+    {id:'c_num_id',fn:vNumID},{id:'c_correo',fn:vEmail},
+    {id:'c_ciudad',fn:vLetters},{id:'c_resp',fn:vSelect}
+  ]);
+  if(!ok){ toast('error','Campos pendientes','Verifique las alertas del formulario Cliente.'); return; }
+
+  const list = JSON.parse(localStorage.getItem('facturas_list') || '[]');
+  const nuevoIdNum = 1001 + list.length;
+  const fechaHoy = new Date().toISOString().split('T')[0];
+  const totalSimulado = "$" + Math.floor(Math.random() * (1800 - 200 + 1) + 200) + ".000";
+
+  const nuevaFactura = {
+    idFactura: `FE-${nuevoIdNum}`,
+    idCliente: g('c_num_id'),
+    fecha: fechaHoy,
+    nombreCliente: g('c_nombre'),
+    total: totalSimulado
+  };
+
+  list.push(nuevaFactura);
+  localStorage.setItem('facturas_list', JSON.stringify(list));
+  
+  toast('success', 'Factura Emitida', `Se guardó correctamente bajo el consecutivo ${nuevaFactura.idFactura}`);
+  document.getElementById('status-msg').textContent = `Factura ${nuevaFactura.idFactura} emitida con éxito para ${nuevaFactura.nombreCliente}.`;
+  
+  // Limpiar campos del cliente
+  document.getElementById('c_nombre').value = '';
+  document.getElementById('c_num_id').value = '';
+  document.getElementById('c_correo').value = '';
+  document.getElementById('c_ciudad').value = '';
+  document.getElementById('c_tipo_id').value = '';
+  document.getElementById('c_resp').value = '';
+  document.querySelectorAll('#view-form .is-ok').forEach(el => el.classList.remove('is-ok'));
+
+  setTimeout(() => { switchView('table'); }, 1000);
+}
+
+function renderTable(dataFiltrada = null) {
+  const tbody = document.getElementById('invoice-tbody');
+  tbody.innerHTML = '';
+  
+  let list = dataFiltrada || JSON.parse(localStorage.getItem('facturas_list') || '[]');
+
+  if (currentSortFilter === 'recent') {
+    list.sort((a,b) => new Date(b.fecha) - new Date(a.fecha));
+  } else if (currentSortFilter === 'old') {
+    list.sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
+  }
+
+  if(list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="no-data">Ninguna factura coincide con los criterios de búsqueda.</td></tr>`;
+    return;
+  }
+
+  list.forEach(fact => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${fact.idFactura}</td>
+      <td>${fact.idCliente}</td>
+      <td>${fact.fecha}</td>
+      <td>${fact.nombreCliente}</td>
+      <td>${fact.total}</td>
+      <td><button class="pdf-btn" onclick="descargarPDF('${fact.idFactura}')">Descargar PDF</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function applyFilter(mode, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentSortFilter = mode;
+  selectedDateFilter = '';
+  renderTable();
+}
+
+function openDatePicker(btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('date-picker').showPicker();
+}
+
+function filterByDate(dateVal) {
+  if(!dateVal) return;
+  currentSortFilter = 'date';
+  const list = JSON.parse(localStorage.getItem('facturas_list') || '[]');
+  const filtered = list.filter(f => f.fecha === dateVal);
+  renderTable(filtered);
+  toast('success', 'Filtro aplicado', `Facturas de la fecha: ${dateVal}`);
+}
+
+function handleSearchSearchbar(e) {
+  if(e.key === 'Enter') executeSearch();
+}
+
+function executeSearch() {
+  const query = document.getElementById('search-input').value.toLowerCase().trim();
+  const list = JSON.parse(localStorage.getItem('facturas_list') || '[]');
+  
+  if(!query) {
+    renderTable();
+    return;
+  }
+
+  const filtered = list.filter(f => 
+    f.idFactura.toLowerCase().includes(query) || 
+    f.nombreCliente.toLowerCase().includes(query) || 
+    f.idCliente.toLowerCase().includes(query)
+  );
+
+  switchView('table');
+  renderTable(filtered);
+  toast('success', 'Búsqueda procesada', `Resultados para: "${query}"`);
+}
+
+/* ── FUNCIÓN COMPLETA PARA GENERAR Y DESCARGAR EL PDF CORPORATIVO ── */
+function descargarPDF(id) {
+  const list = JSON.parse(localStorage.getItem('facturas_list') || '[]');
+  const fact = list.find(f => f.idFactura === id);
+  if(!fact) {
+    toast('error', 'Error', 'No se pudieron recuperar los datos de la factura seleccionada.');
+    return;
+  }
+  
+  // Obtener los datos del borrador de la empresa o asignar valores corporativos por defecto si está vacío
+  const emp = JSON.parse(localStorage.getItem('palma_emp_draft') || '{}');
+  const razonEmpresa = emp.razon || "PALMA Software Corporativo S.A.S.";
+  const nitEmpresa = emp.nit || "901.874.321-4";
+  const regimenEmpresa = emp.regimen || "Responsable de IVA - Común";
+  const dirEmpresa = emp.dir || "Avenida El Dorado #68C-20";
+  const ciudadEmpresa = emp.ciudad || "Bogotá D.C.";
+  const resolucionEmpresa = emp.resolucion || "Resolución DIAN No. 187640215982 de 2026";
+
+  toast('success', 'Generando Documento', `Compilando PDF estructurado para la Factura ${id}...`);
+
+  // Crear la estructura DOM aislada y formateada para la representación gráfica del PDF A4
+  const pdfContainer = document.createElement('div');
+  pdfContainer.style.position = 'absolute';
+  pdfContainer.style.left = '-9999px';
+  pdfContainer.style.top = '-9999px';
+  pdfContainer.style.width = '790px';
+  pdfContainer.style.padding = '45px';
+  pdfContainer.style.background = '#ffffff';
+  pdfContainer.style.fontFamily = "'Montserrat', sans-serif";
+  pdfContainer.style.color = '#1f2937';
+
+  pdfContainer.innerHTML = `
+    <!-- Encabezado Corporativo -->
+    <div style="display: table; width: 100%; border-bottom: 3px solid #00823b; padding-bottom: 20px; margin-bottom: 25px;">
+      <div style="display: table-cell; vertical-align: top;">
+        <h1 style="color: #00823b; margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 0.5px;">PALMA SOFTWARE</h1>
+        <p style="margin: 3px 0 0 0; font-size: 11px; color: #6b7280; font-weight: 600; text-transform: uppercase;">Sistema Integral de Gestión de Facturación</p>
+      </div>
+      <div style="display: table-cell; text-align: right; vertical-align: top;">
+        <h2 style="color: #1f2937; margin: 0; font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">Factura Electrónica de Venta</h2>
+        <p style="margin: 5px 0 0 0; font-size: 16px; color: #c0392b; font-weight: 800;">CONSECUTIVO: ${fact.idFactura}</p>
+      </div>
+    </div>
+
+    <!-- Bloques de Información (Emisor y Adquirente) -->
+    <div style="display: table; width: 100%; margin-bottom: 30px;">
+      <div style="display: table-cell; width: 48%; background: #e8f5eb; padding: 20px; border-radius: 12px; vertical-align: top;">
+        <h3 style="color: #00662e; margin: 0 0 12px 0; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #c2dec0; padding-bottom: 4px;">Datos del Emisor</h3>
+        <p style="margin: 5px 0; font-size: 12px; line-height: 1.4;"><strong>Razón Social:</strong> ${razonEmpresa}</p>
+        <p style="margin: 5px 0; font-size: 12px; line-height: 1.4;"><strong>NIT:</strong> ${nitEmpresa}</p>
+        <p style="margin: 5px 0; font-size: 12px; line-height: 1.4;"><strong>Régimen:</strong> ${regimenEmpresa}</p>
+        <p style="margin: 5px 0; font-size: 12px; line-height: 1.4;"><strong>Dirección:</strong> ${dirEmpresa}, ${ciudadEmpresa}</p>
+        <p style="margin: 5px 0; font-size: 11px; line-height: 1.4; color: #555; font-style: italic;">${resolucionEmpresa}</p>
+      </div>
+      <div style="display: table-cell; width: 4%;">&nbsp;</div>
+      <div style="display: table-cell; width: 48%; background: #f3f4f6; padding: 20px; border-radius: 12px; vertical-align: top;">
+        <h3 style="color: #1f2937; margin: 0 0 12px 0; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #d1d5db; padding-bottom: 4px;">Datos del Cliente</h3>
+        <p style="margin: 5px 0; font-size: 12px; line-height: 1.4;"><strong>Nombre / Razón Social:</strong> ${fact.nombreCliente}</p>
+        <p style="margin: 5px 0; font-size: 12px; line-height: 1.4;"><strong>Identificación / NIT:</strong> ${fact.idCliente}</p>
+        <p style="margin: 5px 0; font-size: 12px; line-height: 1.4;"><strong>Fecha de Emisión:</strong> ${fact.fecha}</p>
+        <p style="margin: 5px 0; font-size: 12px; line-height: 1.4;"><strong>Estado de Transacción:</strong> Sincronizado Exitosamente</p>
+      </div>
+    </div>
+
+    <!-- Tabla de Conceptos -->
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 35px;">
+      <thead>
+        <tr style="background: #00823b; color: #ffffff;">
+          <th style="padding: 12px 15px; text-align: left; font-size: 12px; font-weight: 700; text-transform: uppercase; border-top-left-radius: 8px; border-bottom-left-radius: 8px;">Ítem / Descripción del Servicio</th>
+          <th style="padding: 12px 15px; text-align: right; font-size: 12px; font-weight: 700; text-transform: uppercase; border-top-right-radius: 8px; border-bottom-right-radius: 8px; width: 160px;">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="padding: 18px 15px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #e5e7eb; color: #4b5563; line-height: 1.5;">
+            Licenciamiento de Módulo de Operación de Software e Integración de Facturación Electrónica (Ecosistema PALMA Software)
+          </td>
+          <td style="padding: 18px 15px; font-size: 14px; font-weight: 700; border-bottom: 1px solid #e5e7eb; text-align: right; color: #1f2937;">
+            ${fact.total}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Resumen de Totales y Pie Legal -->
+    <div style="display: table; width: 100%; border-top: 2px dashed #b8dfc2; padding-top: 20px;">
+      <div style="display: table-cell; width: 55%; vertical-align: middle;">
+        <p style="margin: 0; font-size: 10.5px; color: #6b7280; font-weight: 500; line-height: 1.5;">
+          Esta es una representación gráfica legal de una factura electrónica de venta, procesada telemáticamente bajo las normativas vigentes de validación previa de la DIAN. Ecosistema de Datos de PALMA Software.
+        </p>
+      </div>
+      <div style="display: table-cell; width: 45%; text-align: right; vertical-align: middle;">
+        <div style="background: #dbebd5; padding: 16px 20px; border-radius: 12px; display: inline-block; text-align: right; min-width: 220px;">
+          <span style="font-size: 11px; font-weight: 700; color: #00662e; text-transform: uppercase; display: block; margin-bottom: 4px; letter-spacing: 0.5px;">Total Neto a Pagar</span>
+          <span style="font-size: 22px; font-weight: 900; color: #00823b; letter-spacing: -0.5px;">${fact.total}</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(pdfContainer);
+
+  // Configuración técnica óptima para html2pdf (salida en formato A4 limpio sin saltos rotos)
+  const opcionesConfig = {
+    margin:       12,
+    filename:     `Factura_${id}_PALMA_Software.pdf`,
+    image:        { type: 'jpeg', quality: 0.98 },
+    html2canvas:  { scale: 2, useCORS: true, logging: false },
+    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+
+  // Disparar renderizado y descarga directa
+  html2pdf().set(opcionesConfig).from(pdfContainer).save().then(() => {
+    pdfContainer.remove();
+    toast('success', 'Descarga Completada', `El documento PDF de la factura ${id} ha sido guardado.`);
+  }).catch(err => {
+    console.error(err);
+    pdfContainer.remove();
+    toast('error', 'Error de Exportación', 'No se pudo generar la compilación del PDF.');
+  });
+}
+</script>
+</body>
+</html>
