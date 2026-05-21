@@ -68,7 +68,9 @@ CREATE TABLE PRODUCTOS (
     marca_producto VARCHAR(100),
     id_categoria INT,
     id_estado INT,
+    id_proveedor INT,
     precio_venta_prod FLOAT,
+    FOREIGN KEY (id_proveedor) REFERENCES PROVEEDORES(id_proveedor),
     FOREIGN KEY (id_categoria) REFERENCES CATEGORIA(id_categoria),
     FOREIGN KEY (id_estado) REFERENCES ESTADO_PRODUCTO(id_estado)
 );
