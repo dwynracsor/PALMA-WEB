@@ -44,23 +44,44 @@
 </head>
 <body>
 <header>
-  <div class="wrap" style="padding:0 20px">
-    <h1>Punto de Venta con Canal Digital para Ventas y Pedidos</h1>
+  <div class="wrap" style="padding:0 20px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+    <div>
+      <h1>Punto de Venta con Canal Digital para Ventas y Pedidos</h1>
+      <p style="margin:4px 0 0; font-size:14px; opacity:.9;">Repositorio del proyecto: <a href="https://github.com/dwynracsor/PALMA-WEB.git" target="_blank" rel="noopener noreferrer" style="color:#fff; text-decoration:underline; font-weight:600;">https://github.com/dwynracsor/PALMA-WEB.git</a></p>
+    </div>
+    <a href="https://github.com/dwynracsor/PALMA-WEB.git" target="_blank" rel="noopener noreferrer" style="background:#fff; color:#1f6f43; padding:8px 14px; border-radius:8px; text-decoration:none; font-weight:600; font-size:14px; box-shadow:0 1px 3px rgba(0,0,0,.15);">Consultar Repositorio GitHub ↗</a>
   </div>
 </header>
 <div class="wrap">
   <div class="summary">
-    <div class="card"><div class="kpi">55</div><div class="kpi-label">Requerimientos OE1 (Q1–Q55)</div></div>
-    <div class="card"><div class="kpi">15</div><div class="kpi-label">Decisiones OE2 registradas</div></div>
-    <div class="card"><div class="kpi">MVP</div><div class="kpi-label">Prioridades Must/Should/Could definidas</div></div>
-    <div class="card"><div class="kpi">1</div><div class="kpi-label">Tienda única (Colombia, COP)</div></div>
+    <a href="#oe1" class="card q-link" style="text-decoration:none; color:inherit; display:block;">
+      <div class="kpi">OE1</div>
+      <div class="kpi-label"><strong>Levantamiento de requerimientos</strong><br>55 definiciones (Q1–Q55) • Cerrado</div>
+    </a>
+    <a href="#oe2" class="card q-link" style="text-decoration:none; color:inherit; display:block;">
+      <div class="kpi">OE2</div>
+      <div class="kpi-label"><strong>Diseño y sincronización</strong><br>15 decisiones técnicas (OE2.1–OE2.15) • En progreso</div>
+    </a>
+    <a href="#oe3" class="card q-link" style="text-decoration:none; color:inherit; display:block;">
+      <div class="kpi">OE3</div>
+      <div class="kpi-label"><strong>Construcción e integración MVP</strong><br>2 incrementos clave (OE3.1–OE3.2) • Planificado</div>
+    </a>
+    <a href="https://github.com/dwynracsor/PALMA-WEB.git" target="_blank" rel="noopener noreferrer" class="card" style="text-decoration:none; color:inherit; display:block;">
+      <div class="kpi" style="font-size:22px; line-height:36px;">Repositorio</div>
+      <div class="kpi-label"><strong>PALMA-WEB (GitHub)</strong><br>Tienda única (Colombia, COP) ↗</div>
+    </a>
   </div>
 
-  <details class="group" open>
-    <summary>Índice</summary>
+  <details class="group" id="indice" open>
+    <summary>Índice (clic para ocultar/mostrar)</summary>
     <div class="group-content">
       <div class="card">
-        <ul class="toc">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center;">
+          <input type="text" id="toc-filter" placeholder="Filtrar índice (ej. Q32, básculas, OE3, inventario)..." style="flex:1; min-width:220px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; font-size:14px;" />
+          <input type="text" id="quick-jump" placeholder="Ir directo a ID (ej. Q32)" style="width:180px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; font-size:14px;" />
+          <button type="button" id="quick-jump-btn" style="background:var(--brand); color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:600; cursor:pointer; font-size:14px;">Ir</button>
+        </div>
+        <ul class="toc" id="toc-list">
           <li><a href="#oe1" class="q-link">OE1</a> - Levantamiento de requerimientos</li>
 
           <li><a href="#q1" class="q-link">Q1</a> - Actores, roles y permisos</li>
@@ -1799,7 +1820,7 @@ Alcance del incremento:
   compra y venta de prueba.
 
 Entregables y criterio de verificación:
-- Repositorio actualizado y demostración de operación en vivo.
+- Repositorio actualizado (<a href="https://github.com/dwynracsor/PALMA-WEB.git" target="_blank" rel="noopener noreferrer" style="color:#1f6f43; font-weight:600;">https://github.com/dwynracsor/PALMA-WEB.git</a>) y demostración de operación en vivo.
 - Movimiento de inventario conciliado con venta de prueba.</pre></div>
       </details>
 
@@ -1834,18 +1855,64 @@ Entregables y criterio de verificación:
 
 </div>
 <script>
-  function openHashTarget() {
-    const id = location.hash ? location.hash.slice(1) : '';
-    if (!id) return;
-    const el = document.getElementById(id);
+  function navigateToId(rawId) {
+    if (!rawId) return;
+    const clean = rawId.trim().replace(/^#/, '').toLowerCase().replace('.', '-');
+    const el = document.getElementById(clean);
     if (!el) return;
     let node = el;
     while (node) {
       if (node.tagName && node.tagName.toLowerCase() === 'details') node.open = true;
       node = node.parentElement;
     }
-    el.scrollIntoView({behavior:'smooth', block:'start'});
+    if (history.replaceState) {
+      history.replaceState(null, '', '#' + clean);
+    } else {
+      location.hash = clean;
+    }
+    setTimeout(() => {
+      el.scrollIntoView({behavior:'smooth', block:'start'});
+      el.style.boxShadow = '0 0 0 3px #2f8f5b';
+      setTimeout(() => { el.style.boxShadow = ''; }, 1800);
+    }, 40);
   }
+
+  function openHashTarget() {
+    const id = location.hash ? location.hash.slice(1) : '';
+    if (id) navigateToId(id);
+  }
+
+  document.addEventListener('click', function(e) {
+    const link = e.target.closest('a.q-link');
+    if (link && link.getAttribute('href') && link.getAttribute('href').startsWith('#')) {
+      e.preventDefault();
+      navigateToId(link.getAttribute('href'));
+    }
+  });
+
+  const tocFilter = document.getElementById('toc-filter');
+  const tocList = document.getElementById('toc-list');
+  if (tocFilter && tocList) {
+    tocFilter.addEventListener('input', function() {
+      const term = this.value.trim().toLowerCase();
+      tocList.querySelectorAll('li').forEach(li => {
+        li.style.display = li.textContent.toLowerCase().includes(term) ? '' : 'none';
+      });
+    });
+  }
+
+  const quickJump = document.getElementById('quick-jump');
+  const quickJumpBtn = document.getElementById('quick-jump-btn');
+  if (quickJump && quickJumpBtn) {
+    quickJumpBtn.addEventListener('click', () => navigateToId(quickJump.value));
+    quickJump.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        navigateToId(quickJump.value);
+      }
+    });
+  }
+
   window.addEventListener('hashchange', openHashTarget);
   window.addEventListener('load', openHashTarget);
 </script>
