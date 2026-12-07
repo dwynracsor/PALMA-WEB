@@ -1,0 +1,9 @@
+Django==5.2.*
+django-ninja==1.*
+PyMySQL==1.*
+django-environ==0.11.*
+gunicorn==23.*
+whitenoise==6.*
+pytest==8.*
+pytest-django==4.*
+ruff==0.*
