@@ -31,6 +31,14 @@
     .q-body{padding:14px 16px}
     pre{white-space:pre-wrap;word-wrap:break-word;margin:0;font:14px/1.55 Segoe UI,Arial,sans-serif;color:#374151}
     .pill{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#eef6f1;color:#2f6b4f;border:1px solid #d6e8dd;vertical-align:middle}
+    .q-body table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+    .q-body th,.q-body td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+    .q-body th{background:var(--brand2);color:#14532d;font-weight:600}
+    .q-body p{margin:6px 0;font-size:14px;color:#374151}
+    .q-body ul,.q-body ol{margin:6px 0 10px 20px;font-size:14px;color:#374151}
+    .q-body li{margin:4px 0}
+    .q-body code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
+    .diagram-box{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-family:Consolas,Monaco,monospace;font-size:12.5px;line-height:1.45;overflow-x:auto;white-space:pre;color:#1e293b;margin:8px 0}
     @media (max-width:700px){.toc{columns:1}}
   </style>
 </head>
@@ -43,7 +51,7 @@
 <div class="wrap">
   <div class="summary">
     <div class="card"><div class="kpi">55</div><div class="kpi-label">Requerimientos OE1 (Q1–Q55)</div></div>
-    <div class="card"><div class="kpi">11</div><div class="kpi-label">Decisiones OE2 registradas</div></div>
+    <div class="card"><div class="kpi">15</div><div class="kpi-label">Decisiones OE2 registradas</div></div>
     <div class="card"><div class="kpi">MVP</div><div class="kpi-label">Prioridades Must/Should/Could definidas</div></div>
     <div class="card"><div class="kpi">1</div><div class="kpi-label">Tienda única (Colombia, COP)</div></div>
   </div>
@@ -93,6 +101,13 @@
           <li><a href="#oe2-9" class="q-link">OE2.9</a> - Despliegue MVP y respaldos/recuperación (base)</li>
           <li><a href="#oe2-10" class="q-link">OE2.10</a> - Seguimiento de pedido por invitado y confirmación</li>
           <li><a href="#oe2-11" class="q-link">OE2.11</a> - Contratos/API por módulo y eventos de sincronización</li>
+          <li><a href="#oe2-12" class="q-link">OE2.12</a> - Protocolo de medición y línea base de tiempos</li>
+          <li><a href="#oe2-13" class="q-link">OE2.13</a> - Escenarios de inventario y flujo de pago simulado</li>
+          <li><a href="#oe2-14" class="q-link">OE2.14</a> - Diagramas de arquitectura y sincronización offline</li>
+          <li><a href="#oe2-15" class="q-link">OE2.15</a> - Reglas ante duplicados, fallos y contratos de intercambio</li>
+          <li><a href="#oe3" class="q-link">OE3</a> - Construcción e integración funcional del MVP</li>
+          <li><a href="#oe3-1" class="q-link">OE3.1</a> - Incremento de compras, ventas e inventario conciliado</li>
+          <li><a href="#oe3-2" class="q-link">OE3.2</a> - Integración de catálogo, promociones, pedidos y pago simulado</li>
         </ul>
       </div>
     </div>
@@ -1566,7 +1581,255 @@ Decisiones aprobadas (diseño de alto nivel para MVP; detalle OpenAPI se formali
    - Idempotencia por UUID en operaciones offline y creación de pedidos/ventas.
    - Paginación/filtros en listados.</pre></div>
       </details>
+
+      <details class="q" id="oe2-12">
+        <summary>OE2.12. Protocolo de medición y línea base de tiempos</summary>
+        <div class="q-body">
+          <p><strong>Objetivo:</strong> Establecer una línea base reproducible de tiempos en entorno de pruebas (sin credenciales ni dinero real) registrando <em>mínimo, promedio, p95 y máximo</em>.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Flujo / Operación</th>
+                <th>Tramo medido</th>
+                <th>Meta línea base</th>
+                <th>Condiciones de prueba</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Venta POS (unidad / peso)</strong></td>
+                <td>Selección/pesaje → cálculo → comprobante</td>
+                <td><code>&lt; 3 s</code></td>
+                <td>Productos <code>UND</code> y <code>g/kg</code>, promo acumulable (ej. 3x2) y redondeo COP entero.</td>
+              </tr>
+              <tr>
+                <td><strong>Checkout digital (invitado)</strong></td>
+                <td>Envío carrito/datos → validación stock/domicilio → reserva</td>
+                <td><code>&lt; 4 s</code></td>
+                <td>Recogida en tienda y domicilio (<code>&gt;= $80.000 COP</code> gratis vs <code>&lt; $80.000 COP</code> bloqueado).</td>
+              </tr>
+              <tr>
+                <td><strong>Pago en línea simulado</strong></td>
+                <td>Selección medio simulado → respuesta → cambio estado pedido</td>
+                <td><code>&lt; 3 s</code></td>
+                <td>Simulador interno sin pasarela real; casos: aprobado, rechazado y pendiente.</td>
+              </tr>
+              <tr>
+                <td><strong>Vencimiento de reserva (60 min)</strong></td>
+                <td>Creación reserva → cumplimiento 60 min → liberación stock</td>
+                <td><code>&lt;= 60 s</code> post-vencimiento</td>
+                <td>Verificar que pedidos <code>Pagado</code> o <code>En preparación</code> no se liberen.</td>
+              </tr>
+              <tr>
+                <td><strong>Sincronización offline POS</strong></td>
+                <td>Reconexión → drenado cola UUID → confirmación estado</td>
+                <td><code>&lt; 10 s</code> (20–50 ops)</td>
+                <td>Orden cronológico, reintentos idempotentes y manejo de <code>conflicto_stock</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p><strong>Bitácora de ejecución:</strong> Cada corrida registra fecha/hora, canal (<code>POS</code> / <code>Digital</code> / <code>Offline</code>), número de ítems, tiempo observado y resultado (<code>OK</code> / <code>Error</code> / <code>Conflicto</code>).</p>
+        </div>
+      </details>
+
+      <details class="q" id="oe2-13">
+        <summary>OE2.13. Escenarios de inventario y flujo de pago simulado</summary>
+        <div class="q-body">
+          <p><strong>Fórmula base de disponibilidad:</strong> <code>disponible = existencia_fisica - reservada</code></p>
+          <table>
+            <thead>
+              <tr>
+                <th>Escenario operativo</th>
+                <th>Regla de negocio aplicada</th>
+                <th>Efecto en inventario y auditoría</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Reserva pedido digital</strong></td>
+                <td>Al confirmar pedido online, si <code>disponible &gt;= cantidad</code>, se reserva por <strong>60 minutos</strong>.</td>
+                <td>Sube <code>reservada</code>, baja <code>disponible</code>; movimiento Kardex de reserva.</td>
+              </tr>
+              <tr>
+                <td><strong>2. Vencimiento / Cancelación</strong></td>
+                <td>Si pasan 60 min sin pago/preparación o se cancela antes de entregar, se libera reserva.</td>
+                <td>Baja <code>reservada</code>, recupera <code>disponible</code>; estado <code>Vencido</code> o <code>Cancelado</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>3. Entrega pedido digital</strong></td>
+                <td>Al marcar <code>Entregado/Completado</code>, la reserva se convierte en salida definitiva.</td>
+                <td>Baja <code>existencia_fisica</code> y <code>reservada</code>; Kardex de salida definitiva.</td>
+              </tr>
+              <tr>
+                <td><strong>4. Venta POS online</strong></td>
+                <td>Valida <code>disponible</code> y descuenta existencias en transacción atómica.</td>
+                <td>Baja <code>existencia_fisica</code> inmediatamente; comprobante interno COP.</td>
+              </tr>
+              <tr>
+                <td><strong>5. Venta POS offline con conflicto</strong></td>
+                <td>Si al reconectar no alcanza el stock, <strong>la venta no se pierde</strong>.</td>
+                <td>Se registra venta, se marca <code>conflicto_stock</code> y se alerta al administrador.</td>
+              </tr>
+              <tr>
+                <td><strong>6. Perecederos, mermas y conteo</strong></td>
+                <td>Lotes vencidos bloqueados; próximos a vencer (<code>&lt;= 3 días</code>) sugieren FEFO.</td>
+                <td>Mermas de empleados y ajustes físicos requieren aprobación del administrador.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p><strong>Flujo de pago simulado (MVP sin credenciales ni dinero real):</strong></p>
+          <ol>
+            <li>El cliente selecciona <strong>Pago en línea (simulado)</strong> y confirma el pedido (<code>Creado/Confirmado</code> + reserva de 60 min).</li>
+            <li>El backend genera una intención de pago simulada (<code>UUID</code> + monto entero en <code>COP</code>) sin solicitar datos financieros reales.</li>
+            <li>El simulador devuelve un resultado controlado: <code>SIMULADO_APROBADO</code>, <code>SIMULADO_RECHAZADO</code> o <code>SIMULADO_PENDIENTE</code>.</li>
+            <li>Solo con respuesta <code>SIMULADO_APROBADO</code> verificada por el backend el pedido pasa a <code>Pagado</code>; en caso contrario permanece en <code>Pago pendiente</code>.</li>
+          </ol>
+        </div>
+      </details>
+
+      <details class="q" id="oe2-14">
+        <summary>OE2.14. Diagramas de arquitectura y sincronización offline</summary>
+        <div class="q-body">
+          <p><strong>Nota de alineación:</strong> El POS funciona como aplicación web en estación de tienda (PC/tablet/escritorio) con caché local y cola offline, mientras el canal digital público opera siempre en línea contra la misma <strong>única fuente de verdad</strong> (Backend API + BD central).</p>
+          <p><strong>1. Arquitectura general (Fuente única de verdad)</strong></p>
+          <div class="diagram-box">[Canal Digital Público (Web Invitado)] ──(HTTPS JSON)──┐
+  • Catálogo, carrito, pedido, seguimiento QR        │
+                                                     ▼
+[Estación POS / Admin (Web / Escritorio)] ───► [Backend API REST /api/v1] ◄──► [BD Relacional Central]
+  ├── Caché Local + Cola Offline (UUID)              ▲                           (Única fuente de verdad)
+  └── Báscula / Escáner / Impresora                  │
+                                               [Worker Interno]
+                                                 • Expiración reservas (60 min)
+                                                 • Alertas stock / vencimientos</div>
+          <p><strong>2. Flujo de sincronización offline y manejo de conflictos</strong></p>
+          <div class="diagram-box">POS Offline                      Backend API (/pos/sync/push)           BD Central + Admin
+   │                                           │                                   │
+   ├─ 1. Guarda venta en cola (UUID, ts)       │                                   │
+   ├─ 2. Reconecta y envía lote ordenado ─────►├─ 3. ¿UUID ya existe?             │
+   │                                           │     ├─ Sí: responde OK (idempot.) │
+   │                                           │     └─ No: procesa transacción ──►├─ 4. Valida stock
+   │                                           │                                   │     ├─ OK: descuenta stock
+   │◄─ 5. Confirma estado (OK / Conflicto) ────┤                                   │     └─ Sin stock: guarda venta
+   │      (no bloquea el resto de la cola)     │                                   │        + marca conflicto_stock
+   │                                           │                                   │        + envía alerta a Admin</div>
+        </div>
+      </details>
+
+      <details class="q" id="oe2-15">
+        <summary>OE2.15. Reglas ante duplicados, fallos y contratos de intercambio</summary>
+        <div class="q-body">
+          <p><strong>Reglas de integridad (una fuente de verdad):</strong></p>
+          <ul>
+            <li><strong>Prevención de duplicados:</strong> Idempotencia obligatoria mediante <code>UUID</code> (<code>Idempotency-Key</code> / <code>operation.uuid</code>) en ventas offline, pedidos digitales y recepciones de compra; unicidad en códigos de barras; tokens aleatorios en seguimiento de pedidos invitados.</li>
+            <li><strong>Tolerancia a fallos:</strong> Reintentos automáticos con <em>backoff</em> en sincronización POS; aislamiento de errores para que una operación en conflicto no detenga la cola; transacciones atómicas en BD y respaldo diario automático.</li>
+            <li><strong>Trazabilidad e inmutabilidad:</strong> Registros históricos (precios, comprobantes, auditoría y Kardex) no se eliminan silenciosamente; se inactivan o ajustan con usuario, fecha/hora y motivo.</li>
+          </ul>
+          <p><strong>Contratos de intercambio resumidos (<code>/api/v1</code>, REST JSON sobre HTTPS):</strong></p>
+          <table>
+            <thead>
+              <tr>
+                <th>Canal / Módulo</th>
+                <th>Endpoint</th>
+                <th>Propósito y regla clave</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Público (Invitado)</strong></td>
+                <td><code>GET /public/catalog/products</code></td>
+                <td>Lista productos activos, precios COP vigentes, promos y disponibilidad.</td>
+              </tr>
+              <tr>
+                <td><strong>Público (Invitado)</strong></td>
+                <td><code>POST /public/orders</code></td>
+                <td>Crea pedido + reserva 60 min (<code>Idempotency-Key: UUID</code>); domicilio gratis si <code>&gt;= $80.000 COP</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Público (Pago)</strong></td>
+                <td><code>POST /public/orders/{id}/payments/simulate</code></td>
+                <td>Ejecuta pago simulado (sin credenciales/dinero real) y actualiza estado del pedido.</td>
+              </tr>
+              <tr>
+                <td><strong>Público (Consulta)</strong></td>
+                <td><code>GET /public/orders/{number}?token=...</code></td>
+                <td>Consulta estado e historial básico del pedido sin exponer datos de terceros.</td>
+              </tr>
+              <tr>
+                <td><strong>POS (Sync)</strong></td>
+                <td><code>POST /pos/sync/push</code> / <code>GET /pos/sync/pull</code></td>
+                <td>Envía cola offline por UUID en orden cronológico y descarga cambios del servidor.</td>
+              </tr>
+              <tr>
+                <td><strong>POS / Admin</strong></td>
+                <td><code>POST /pos/sales</code> / <code>PATCH /orders/{id}/status</code></td>
+                <td>Registra ventas presenciales y transiciones de pedidos según permisos RBAC.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p><strong>Eventos mínimos de sincronización:</strong> <code>order.created</code>, <code>order.status_changed</code>, <code>reservation.expired</code>, <code>inventory.updated</code>, <code>catalog.updated</code>, <code>sync.conflict_detected</code>.</p>
+        </div>
+      </details>
 </div>
+  </details>
+
+  <details class="group" id="oe3">
+    <summary>OE3 - Construcción e integración funcional del MVP <span class="pill">Planificado</span></summary>
+    <div class="group-content">
+
+      <details class="q" id="oe3-1">
+        <summary>OE3.1. Incremento de compras, ventas e inventario conciliado</summary>
+        <div class="q-body"><pre>OE3.1. Incremento de compras, ventas e inventario conciliado
+
+
+Plan de ejecución:
+- Construir y revisar en el repositorio el incremento funcional que une
+  proveedores, órdenes de compra, recepciones (totales o parciales),
+  ventas en POS (por unidad y peso en UND, g y kg) y conciliación de
+  inventario.
+- Garantizar que toda entrada por compra y toda salida por venta o
+  ajuste quede trazada en el Kardex y reflejada en existencias.
+
+Alcance del incremento:
+- Compras y recepción: registro de recepciones con cantidades, costos,
+  lotes/vencimientos (cuando aplique) y prevención de duplicados.
+- Ventas POS: cálculo en COP enteros, conversión g/kg, impuestos,
+  comprobante interno y conciliación offline por UUID al reconectar.
+- Conciliación de inventario: verificar que el saldo disponible y la
+  existencia física concilien exactamente con los movimientos de
+  compra y venta de prueba.
+
+Entregables y criterio de verificación:
+- Repositorio actualizado y demostración de operación en vivo.
+- Movimiento de inventario conciliado con venta de prueba.</pre></div>
+      </details>
+
+      <details class="q" id="oe3-2">
+        <summary>OE3.2. Integración de catálogo, promociones, pedidos y pago simulado</summary>
+        <div class="q-body"><pre>OE3.2. Integración de catálogo, promociones, pedidos y pago simulado
+
+
+Plan de ejecución:
+- Integrar y revisar el flujo del canal digital público con el
+  catálogo, promociones, pedidos de invitado, reserva de inventario y
+  pago de ensayo (sin credenciales ni dinero real).
+- Validar que el pedido refleje la disponibilidad real y mantenga
+  coherencia en su estado de pago simulado.
+
+Alcance de la integración:
+- Catálogo y promociones: exposición de productos activos, precios
+  vigentes, impuestos y aplicación acumulable de promociones.
+- Pedidos y stock: checkout de invitado (domicilio gratis desde
+  $80.000 COP), reserva automática por 60 minutos y transiciones de
+  estado hasta entrega, cancelación o vencimiento.
+- Pago de ensayo: flujo simulado de pago en línea y registro de
+  medios manuales/presenciales con verificación y trazabilidad.
+
+Entregables y criterio de verificación:
+- Demostración funcional integrada y registro de pruebas ejecutadas.
+- Pedido enlazado a stock y estado de pago simulado.</pre></div>
+      </details>
+
+    </div>
   </details>
 
 </div>
