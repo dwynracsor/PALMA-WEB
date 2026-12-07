@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Django
+/staticfiles/
+/media/
+*.log
+
+# IDE
+.vscode/settings.json
+
+# OS
+Thumbs.db
+.DS_Store
+
+db.sqlite3
+.venv/

@@ -1,0 +1,1673 @@
+POTS DOCUMENTO CONSOLIDADO DEL LEVANTAMIENTO DE REQUERIMIENTOS Versión
+de trabajo: 1.0 Fecha de elaboración: 6 de diciembre de 2026
+
+====================================================================== 1.
+PROPÓSITO Y ALCANCE DEL DOCUMENTO
+======================================================================
+
+Este documento reúne las decisiones y requerimientos conversados y
+aprobados hasta el momento para POTS, un sistema orientado a la
+operación de una única tienda tipo fruver en Colombia. OE1 (levantamiento
+de requerimientos) se declara CERRADO en el anexo 9.30; los objetivos
+OE2–OE4 continúan pendientes.
+
+Se consolidan las decisiones del levantamiento de requerimientos (OE1) y
+se identifican los temas que todavía están pendientes de definición. Las
+descripciones se redactan como requerimientos funcionales de trabajo;
+los identificadores RF-OE1-XX son provisionales y podrán numerarse
+formalmente cuando se cierre el documento de especificación.
+
+Importante: - “Aprobado” significa que la decisión fue aceptada durante
+la conversación. - “Pendiente” significa que se presentó una propuesta,
+pero todavía no existe una respuesta de aprobación. - Este documento no
+declara terminado el OE1 ni los demás objetivos.
+
+======================================================================
+2. RUTA DE TRABAJO DEL PROYECTO
+======================================================================
+
+OE1 – Identificar requerimientos Definir actores, procesos, reglas de
+negocio, funcionalidades, restricciones y prioridades del sistema.
+
+OE2 – Diseñar componentes y sincronización Documentar arquitectura,
+componentes, base de datos, diagramas, canal digital, promociones,
+pedidos y comunicación entre POS y web.
+
+OE3 – Implementar funcionalidades Revisar lo que ya está construido y
+definir cómo completar las funcionalidades del sistema, incluyendo
+consulta pública, QR, promociones, pedidos y pagos de prueba.
+
+OE4 – Verificar y documentar Construir la matriz de pruebas, ejecutar
+pruebas integrales, reunir evidencias y preparar manual de usuario y
+documentación técnica de cierre.
+
+Criterio de trabajo acordado: avanzar objetivo por objetivo y no dar por
+terminado un objetivo hasta que sus entregables estén definidos.
+
+======================================================================
+3. DESCRIPCIÓN GENERAL Y ALCANCE ACTUAL DE POTS
+======================================================================
+
+POTS se orienta a administrar la operación comercial y operativa de un
+fruver. Por ahora se implementará para un único establecimiento.
+
+La solución contempla: - Administración de usuarios, roles y permisos. -
+Catálogo de productos, categorías, unidades y precios. - Punto de venta
+físico (POS). - Ventas de productos por unidad y por peso. - Integración
+con básculas en modalidad manual y automática. - Compras, proveedores y
+recepción de mercancía. - Inventario, reservas, mermas e inventarios
+físicos. - Promociones. - Pedidos por canal digital. - Pagos según el
+canal de compra. - Caja y turnos de cajeros. - Devoluciones, cambios y
+anulaciones. - Comprobantes de venta y previsión de facturación
+electrónica. - Horarios y disponibilidad del canal digital. - Alertas,
+reportes y gráficas para el administrador.
+
+La arquitectura podrá organizarse de forma que en el futuro sea posible
+considerar una ampliación a varias tiendas, pero la funcionalidad
+multi-tienda NO forma parte del alcance actual.
+
+No se aprobó incorporar un módulo independiente de gastos operativos.
+
+======================================================================
+4. ACTORES, ROLES Y PERMISOS
+======================================================================
+
+4.1. Desarrollador (superadministrador) - Es el responsable técnico
+global del sistema. - Tiene permisos técnicos globales y superiores. -
+Crea las cuentas de los administradores de tienda. - Gestiona
+configuración técnica general, mantenimiento y soporte. - Sus permisos
+técnicos deben mantenerse separados de la gestión comercial cotidiana de
+la tienda.
+
+4.2. Administrador de tienda - Gestiona la operación comercial y
+operativa de la única tienda. - Administra productos, categorías,
+proveedores, compras, inventario, promociones, mermas, reportes y
+configuración comercial. - Puede crear, modificar y desactivar las
+cuentas de sus cajeros y empleados. - Puede asignar permisos
+diferenciados a cada empleado. - Consulta los reportes y gráficas para
+la toma de decisiones.
+
+4.3. Cajeros y empleados - Acceden únicamente a las funciones
+autorizadas según sus permisos. - Los permisos pueden diferenciar tareas
+como ventas, inventario, compras, atención de pedidos y otras funciones
+operativas. - No todos los empleados pueden realizar acciones
+sensibles. - Las acciones que requieran autorización del administrador
+deberán respetar esa restricción.
+
+4.4. Cliente - Consulta productos, precios y promociones en el canal
+digital. - Puede realizar pedidos como invitado, sin crear una cuenta. -
+Debe proporcionar los datos básicos obligatorios antes de confirmar el
+pedido.
+
+4.5. Proveedor - Suministra mercancía a la tienda. - No se estableció
+como requisito que deba tener acceso propio a POTS.
+
+4.6. Separación de responsabilidades El desarrollador conserva el
+control técnico global. El administrador de tienda gestiona el negocio y
+su personal sin depender del desarrollador para la administración
+diaria.
+
+======================================================================
+5. REQUERIMIENTOS FUNCIONALES APROBADOS
+======================================================================
+
+5.1. Pedidos digitales y datos del cliente
+
+POTS permitirá que el cliente compre como invitado, sin necesidad de
+crear una cuenta.
+
+Flujo general: 1. El cliente consulta productos, precios y promociones
+desde su celular. 2. Agrega productos y cantidades al carrito. 3. Revisa
+el pedido y proporciona sus datos. 4. Selecciona recogida en tienda o
+entrega a domicilio. 5. El personal recibe el pedido, verifica y prepara
+los productos. 6. El sistema actualiza el estado del pedido hasta su
+entrega.
+
+Datos solicitados: - Nombre y apellido: obligatorio. - Número de
+celular: obligatorio. - Dirección de entrega: obligatoria si solicita
+domicilio. - Correo electrónico: opcional. - Observaciones del pedido:
+opcionales.
+
+Si el cliente recoge en tienda, no se exige dirección de entrega.
+
+5.2. Modalidades de pago para pedidos digitales
+
+Se aprobaron tres modalidades: - Pago en tienda: el cliente paga cuando
+recoge el pedido. - Pago contra entrega: el cliente paga cuando recibe
+el domicilio. - Pago en línea: el cliente paga mediante una pasarela de
+pagos.
+
+Reglas: - El pedido registra la modalidad de pago seleccionada. - Los
+pedidos pendientes de pago se identifican claramente. - Un pago en línea
+no se marca como exitoso hasta verificar su resultado. - Se conserva el
+historial de pagos y sus estados. - Inicialmente se podrán utilizar
+pagos simulados para pruebas, antes de integrar una pasarela real.
+
+5.3. Reserva y sincronización de inventario
+
+Al confirmar un pedido digital, POTS verifica la disponibilidad y
+reserva automáticamente las cantidades solicitadas para evitar
+sobreventas.
+
+Reglas: - Las cantidades reservadas no pueden venderse nuevamente. - Al
+completar la venta, la reserva se convierte en salida definitiva. - Si
+el pedido se cancela, la reserva se libera. - Las ventas físicas también
+actualizan las existencias disponibles. - El sistema controla
+operaciones simultáneas para evitar que dos operaciones consuman las
+mismas existencias.
+
+Queda pendiente definir el tiempo de vencimiento de una reserva cuando
+el cliente no completa el pago o no recoge el pedido.
+
+5.4. Unidades de medida y productos por peso
+
+POTS manejará: - Unidad (UND). - Gramo (g). - Kilogramo (kg).
+
+Equivalencia: - 1 kilogramo = 1.000 gramos.
+
+Reglas: - Los productos podrán venderse por unidad o por peso, según
+corresponda. - Frutas y verduras pequeñas, como manzanas y tomates,
+también podrán venderse por peso. - Los productos empacados podrán
+venderse por unidad cuando corresponda. - Se permitirán cantidades
+decimales para gramos y kilogramos. - Los precios podrán configurarse
+por kilogramo o por unidad. - El sistema convertirá gramos y kilogramos
+automáticamente. - El precio se calculará según la cantidad y el precio
+vigente. - El inventario se descontará por la cantidad exacta vendida. -
+Los productos por peso estarán disponibles tanto en el POS como en el
+canal digital.
+
+Ejemplo: si el precio es $6.000 por kilogramo y se venden 350 gramos, el
+total es $2.100.
+
+5.5. Integración con básculas: modalidad manual y automática
+
+Se aprobaron las dos modalidades:
+
+Modalidad manual: - El empleado consulta el peso en la báscula. -
+Introduce el peso en POTS. - POTS valida el dato y calcula el precio.
+
+Modalidad automática: - El cajero selecciona el producto. - POTS recibe
+el peso directamente desde una báscula electrónica compatible. - POTS
+calcula el precio automáticamente.
+
+Reglas comunes: - Ambas modalidades utilizan las mismas reglas de
+cálculo de precio y actualización del inventario. - El peso manual debe
+validarse para reducir errores de digitación. - En modalidad automática
+se debe validar que la báscula esté conectada y envíe datos válidos. -
+Si se pierde la comunicación o la lectura es inválida, el sistema
+informa al cajero y evita registrar un peso incorrecto. - Se deberán
+definir los modelos, protocolos y dispositivos compatibles.
+
+5.6. Identificación de productos en el POS
+
+Se aprobaron dos mecanismos principales: - Escaneo del código de
+barras. - Búsqueda por nombre con autocompletado.
+
+Búsqueda por nombre: - El cajero escribe parte del nombre. - POTS
+muestra coincidencias mientras escribe. - El cajero selecciona el
+producto correcto. - Los nombres deben ser claros para evitar
+selecciones equivocadas.
+
+Los productos pesables podrán identificarse por cualquiera de estos
+medios y utilizar el pesaje manual o automático.
+
+5.7. Promociones y descuentos
+
+El administrador podrá crear, modificar, activar, desactivar y programar
+promociones.
+
+Tipos aprobados: - Descuento porcentual. - Descuento por valor fijo. -
+Promoción por cantidad, por ejemplo, lleva 3 y paga 2. - Promociones por
+fechas o períodos. - Promociones por categoría.
+
+Reglas: - Las promociones se reflejan tanto en el POS como en el
+catálogo digital. - Se conserva el historial de promociones y sus
+cambios.
+
+5.8. Proveedores, compras y recepción de mercancía
+
+POTS permitirá: - Registrar, modificar y consultar proveedores. - Crear
+y consultar órdenes de compra. - Registrar productos recibidos,
+cantidades y costos. - Actualizar el inventario al recibir mercancía. -
+Consultar historial por proveedor y fecha.
+
+Recepciones parciales: - Una orden de compra podrá recibirse en varias
+entregas. - Cada entrega registra fecha, cantidades recibidas y
+responsable. - Las cantidades pendientes permanecen pendientes hasta
+completar la orden o hasta que exista un cierre autorizado. - El sistema
+evita registrar dos veces la misma recepción. - Se conserva el historial
+de cada entrega.
+
+5.9. Control de mermas
+
+El registro de merma incluirá: - Producto. - Cantidad o peso. - Unidad
+de medida. - Motivo. - Fecha y hora. - Responsable. - Observaciones. -
+Fotografía opcional.
+
+Reglas: - El administrador puede registrar y confirmar directamente sus
+propias mermas. - Los empleados autorizados pueden registrar mermas,
+pero estas quedan pendientes de aprobación del administrador. - Las
+mermas aprobadas descuentan automáticamente las existencias. - Se
+conserva el historial de movimientos. - No se eliminan silenciosamente
+registros confirmados; las correcciones deben quedar auditadas.
+
+5.10. Inventario físico y ajustes
+
+POTS permitirá: - Crear jornadas de inventario físico. - Contar
+productos individualmente o por categorías. - Registrar cantidades en
+unidades, gramos o kilogramos. - Comparar las existencias físicas con
+las registradas en el sistema. - Identificar sobrantes y faltantes. -
+Registrar los motivos de las diferencias. - Gestionar ajustes
+autorizados por el administrador. - Conservar historial de conteos y
+ajustes.
+
+Durante el conteo, POTS debe controlar los movimientos de inventario
+para evitar que ventas o recepciones simultáneas generen diferencias
+incorrectas.
+
+5.11. Caja y turnos de cajeros
+
+Cada cajero tendrá un control individual de su turno: - Apertura de caja
+con monto inicial. - Identificación del cajero responsable. - Registro
+de ventas y operaciones. - Registro de ingresos y retiros de efectivo. -
+Cierre de caja por turno. - Conteo del dinero físico. - Comparación
+entre dinero esperado y dinero contado. - Identificación de sobrantes y
+faltantes. - Generación de reporte de cierre e historial individual.
+
+El administrador podrá consultar los cierres de todos los cajeros.
+
+5.12. Devoluciones, cambios y anulaciones
+
+POTS contemplará: - Devoluciones totales y parciales. - Cambios de
+productos. - Registro del motivo. - Reintegro de dinero cuando
+corresponda. - Reingreso al inventario si el producto está en buen
+estado. - Identificación separada de productos dañados o no disponibles
+para la venta.
+
+Anulación de ventas: - El cajero podrá anular productos o una factura
+completa recién facturada durante los primeros cinco (5) minutos,
+registrando el motivo. - Después de ese plazo, la anulación requerirá
+autorización del administrador o de un empleado con permiso especial. -
+Se conserva la factura original y la trazabilidad de la operación. - Se
+actualiza el inventario según corresponda. - Se contempla el documento
+correctivo fiscal cuando aplique.
+
+5.13. Reportes, estadísticas y gráficas
+
+Se aprobaron reportes de: - Ventas. - Productos y rotación. -
+Inventario. - Compras. - Mermas. - Cajeros y caja. - Promociones. -
+Pedidos digitales. - Rentabilidad, costos, ingresos y márgenes.
+
+Características: - Filtros por fechas y períodos personalizados. -
+Exportación a Excel y PDF. - Gráficas dentro del sistema para observar
+tendencias y apoyar decisiones. - Comparación de períodos e indicadores
+relevantes.
+
+Acceso: - El módulo será exclusivo del administrador de tienda por
+defecto. - Cajeros y demás empleados no podrán consultar estos reportes,
+salvo que posteriormente se defina expresamente otro permiso.
+
+5.14. Alertas y notificaciones automáticas
+
+POTS tendrá un centro de notificaciones dentro del sistema.
+
+Alertas aprobadas: - Productos agotados o próximos a agotarse. -
+Productos próximos a vencer, cuando se manejen fechas de vencimiento. -
+Nuevos pedidos digitales. - Pedidos pendientes de preparación. - Órdenes
+de compra pendientes de recepción. - Mermas pendientes de aprobación. -
+Diferencias importantes en cierres de caja. - Promociones próximas a
+iniciar o finalizar.
+
+Características: - Clasificación según importancia. - Historial de
+notificaciones. - Entrega de alertas según roles y permisos. -
+Configuración de niveles mínimos de inventario por producto. -
+Actualización automática cuando cambie la situación que generó la
+alerta.
+
+5.15. Administración de una única tienda
+
+Alcance aprobado: - POTS administrará un único establecimiento
+comercial. - El desarrollador tendrá acceso técnico global. - El
+administrador gestionará las operaciones de esa tienda. - Los empleados
+accederán según sus permisos. - Inventario, ventas, compras, cajas,
+proveedores y pedidos pertenecen a esa única tienda.
+
+Se podrá mantener una arquitectura preparada para una posible ampliación
+futura, pero no se implementará multi-tienda en esta etapa.
+
+5.16. Información y configuración de la tienda
+
+POTS permitirá registrar, consultar y actualizar:
+
+Dato Condición Nombre comercial Obligatorio Razón social Opcional NIT Si
+aplica Dirección física Obligatorio Ciudad Obligatorio Departamento
+Obligatorio Teléfono Obligatorio Correo electrónico Obligatorio Logotipo
+Opcional Horarios de atención Configurables Moneda COP inicialmente
+
+Reglas: - El administrador podrá consultar y actualizar la información
+comercial. - El logotipo podrá utilizarse en documentos y
+comprobantes. - Los horarios se utilizarán para la operación y los
+pedidos digitales. - La moneda inicial será el peso colombiano (COP). -
+Los cambios de configuración conservarán un registro de auditoría.
+
+5.17. Facturación y comprobantes de venta
+
+POTS deberá: - Generar comprobantes internos en PDF. - Permitir imprimir
+comprobantes desde el POS. - Enviar comprobantes al correo del cliente
+cuando lo proporcione. - Permitir consultar el historial de ventas y
+comprobantes. - Mostrar productos, cantidades, precios, descuentos,
+impuestos y total. - Dejar prevista la integración con facturación
+electrónica de la DIAN mediante un proveedor tecnológico o mecanismo
+autorizado, según corresponda.
+
+Reglas: - Cada venta tendrá un número único de comprobante. - Los
+comprobantes no podrán eliminarse silenciosamente. - Las anulaciones y
+devoluciones conservarán trazabilidad. - Los documentos electrónicos
+conservarán sus estados de procesamiento y validación.
+
+5.18. Identificación del cliente en ventas físicas
+
+Cuando se requiera factura electrónica, POTS solicitará: - Nombre
+completo o razón social: obligatorio. - Tipo de identificación:
+obligatorio. - Número de identificación: obligatorio. - Correo
+electrónico: para envío electrónico. - Teléfono: opcional.
+
+Para ventas que solamente requieran comprobante interno no será
+obligatorio capturar todos los datos anteriores.
+
+POTS permitirá consultar clientes previamente registrados para evitar
+solicitar repetidamente información que ya esté registrada y vigente.
+
+5.19. Medios de pago según el canal de venta
+
+Se aprobó diferenciar los medios de pago según el canal.
+
+Punto de venta físico (POS): - Efectivo. - Pago con tarjeta mediante
+datáfono. - Pago combinado, cuando corresponda.
+
+Canal digital: - Transferencias bancarias. - Nequi. - Daviplata. -
+Pasarela de pagos en línea. - Pago en tienda al recoger el pedido. -
+Pago contra entrega para domicilios.
+
+Reglas: - Cada venta registra el canal por el que se realizó. - Se
+registra el método de pago y su estado. - Los pagos digitales deben
+verificarse antes de marcar una operación como pagada. - Los pagos
+pendientes deben identificarse claramente. - No se habilitarán
+automáticamente todos los medios en ambos canales: se respetará la
+separación definida.
+
+5.20. Gastos operativos
+
+DECISIÓN: NO APROBADO para el alcance actual.
+
+No se desarrollará un módulo independiente para registrar gastos como
+arriendo, servicios públicos, transporte, mantenimiento u otros gastos
+operativos.
+
+5.21. Horarios y disponibilidad de la tienda
+
+El administrador podrá: - Configurar los días de atención. - Establecer
+horarios de apertura y cierre. - Definir horarios especiales para
+festivos. - Activar o desactivar temporalmente los pedidos digitales. -
+Mostrar al cliente si la tienda está abierta o cerrada. - Restringir la
+programación de pedidos a los horarios permitidos.
+
+Reglas: - Los cambios se reflejan en el canal digital. - Si la tienda
+está cerrada, el cliente recibe esa información. - Desactivar los
+pedidos digitales no impide las ventas físicas en el POS. - Se conserva
+la configuración de horarios especiales.
+
+5.22. Categorías y subcategorías de productos
+
+POTS está destinado a un fruver, no a un supermercado general.
+
+Categorías iniciales aprobadas: - Frutas. - Verduras. - Hortalizas. -
+Abarrotes.
+
+El administrador podrá crear, modificar, organizar y administrar
+categorías y subcategorías según las necesidades del negocio.
+
+Las categorías se utilizarán tanto en el POS como en el catálogo
+digital.
+
+5.23. Fotografías de productos
+
+DECISIÓN: APROBADO. Las fotografías son opcionales.
+
+POTS permitirá asociar fotografías a los productos: - El administrador
+podrá cargarlas al crear o editar un producto. - Se podrán registrar
+productos sin fotografía. - Si existe fotografía, podrá mostrarse en el
+POS y en el catálogo digital. - El administrador podrá actualizarla o
+eliminarla. - Las imágenes deberán optimizarse para no afectar el
+rendimiento.
+
+5.24. Códigos de barras
+
+DECISIÓN: APROBADO. El código de barras es opcional por producto.
+
+POTS permitirá: - Registrar un código de barras cuando el producto
+disponga de él. - Leerlo mediante un escáner conectado al POS. -
+Identificar automáticamente el producto escaneado. - Registrar productos
+sin código de barras, especialmente productos frescos. - Evitar que un
+mismo código quede asignado a diferentes productos.
+
+======================================================================
+6. DECISIONES PENDIENTES DE DEFINICIÓN
+======================================================================
+
+6.1. Historial de precios – OE1, pregunta 27
+
+Se presentó la siguiente propuesta, pero todavía NO ha sido aprobada ni
+rechazada:
+
+Conservar un historial de los cambios de precio de cada producto,
+registrando: - Precio anterior. - Precio nuevo. - Fecha y hora del
+cambio. - Usuario que realizó la modificación. - Motivo del cambio,
+opcional.
+
+Estado: PENDIENTE DE RESPUESTA DEL USUARIO.
+
+6.2. Otros temas técnicos y de reglas de negocio por concretar
+
+Además de las preguntas de levantamiento que todavía falten, durante el
+diseño será necesario precisar, entre otros: - Reglas detalladas para
+compatibilidad de básculas (base aprobada en anexo 9.14; falta lista de
+modelos/protocolos probados en implementación). - Reglas de cálculo y acumulación de
+promociones cuando coincidan varias (base aprobada en anexos 9.3 y 9.15:
+solo promociones aprobadas por admin; acumulables; orden cantidad luego
+%/valor fijo; falta definir redondeo/compatibilidad de tipos en casos
+especiales). - Detalles de
+autorización y auditoría de operaciones sensibles (base aprobada en anexos
+9.21 y 9.22). - Integración real con
+pasarela de pagos y facturación electrónica (MVP: pasarela simulada y
+comprobante interno PDF; integración real en fase futura, ver anexos
+9.17 y 9.18). - Reglas completas de
+estados y transiciones de pedidos (base aprobada en anexos 9.12 y 9.13;
+falta detallar excepciones operativas puntuales si aparecen). Estos
+puntos no deben considerarse decisiones aprobadas únicamente por aparecer
+en esta lista; deberán definirse en el momento correspondiente.
+
+Nota de consistencia: el tiempo de vencimiento de reservas de pedidos
+digitales ya fue aprobado en el anexo 9.2 (1 hora / 60 minutos para
+todos los métodos de pago).
+
+======================================================================
+7. RESUMEN DE ESTADO DEL LEVANTAMIENTO
+======================================================================
+
+Decisiones aprobadas y documentadas: - Actores, roles y separación de
+permisos. - Gestión de cuentas de empleados y permisos diferenciados. -
+Pedidos digitales como invitado con datos básicos obligatorios. -
+Recogida en tienda y domicilio. - Tres modalidades de pago para pedidos
+digitales. - Reserva automática y sincronización del inventario. - Venta
+por unidad, gramo y kilogramo. - Pesaje manual y automático. -
+Identificación por código de barras y búsqueda con autocompletado. -
+Promociones. - Proveedores, compras y recepciones parciales. - Mermas
+con aprobación según el rol. - Inventario físico y ajustes
+autorizados. - Caja y turnos individuales. - Devoluciones, cambios y
+anulaciones. - Reportes, exportación y gráficas para el administrador. -
+Alertas y notificaciones. - Una sola tienda en el alcance actual. -
+Configuración de la tienda. - Comprobantes y previsión de facturación
+electrónica. - Datos de cliente para facturación física. - Medios de
+pago separados por canal. - Exclusión del módulo de gastos operativos. -
+Horarios y disponibilidad. - Categorías propias de un fruver. -
+Fotografías opcionales. - Códigos de barras opcionales.
+
+Pendiente inmediato: - Definir si se aprueba el historial de precios de
+los productos.
+
+======================================================================
+8. CONTINUIDAD DEL TRABAJO
+======================================================================
+
+El levantamiento continuará en OE1, una pregunta a la vez. La siguiente
+acción es resolver la pregunta pendiente sobre el historial de precios.
+Después se continuará con los requerimientos que falten, sin marcar el
+objetivo como terminado hasta definir sus entregables.
+
+Fin del documento.
+
+======================================================================
+9. ANEXO DE ACTUALIZACIÓN – DECISIONES POSTERIORES A LA VERSIÓN 1.0
+======================================================================
+
+Fecha de actualización: 6 de diciembre de 2026
+Estado: decisiones aprobadas durante la continuación del levantamiento de
+requerimientos de POTS.
+
+Este anexo complementa el documento consolidado original. No reemplaza
+las decisiones anteriores. Cuando una decisión nueva precisa una regla
+general ya documentada, ambas se deben interpretar conjuntamente.
+
+9.1. Pregunta 27 – Historial de precios de productos
+
+ESTADO: APROBADO.
+
+POTS conservará un historial de los cambios de precio de cada producto.
+Cada registro incluirá:
+- Precio anterior.
+- Precio nuevo.
+- Fecha y hora del cambio.
+- Usuario que realizó la modificación.
+- Motivo del cambio, opcional.
+
+Reglas:
+- El historial permitirá consultar los cambios anteriores de cada
+  producto.
+- Los registros históricos no podrán eliminarse ni modificarse
+  silenciosamente.
+- Cada modificación quedará asociada al usuario responsable.
+- El precio vigente será el último precio aplicado.
+
+9.2. Pregunta 28 – Tiempo de vencimiento de las reservas de inventario
+
+ESTADO: APROBADO.
+
+El tiempo de reserva temporal será de una (1) hora, equivalente a
+sesenta (60) minutos, para todos los pedidos digitales,
+independientemente del método de pago seleccionado:
+- Pago en línea.
+- Pago en tienda al recoger.
+- Pago contra entrega.
+
+Reglas:
+- La reserva comienza cuando el cliente confirma el pedido y POTS
+  verifica la disponibilidad de los productos.
+- POTS registrará la fecha y hora de la reserva y su vencimiento.
+- Si vence el plazo sin cumplirse las condiciones del pedido, el sistema
+  liberará automáticamente las cantidades reservadas.
+- Las cantidades liberadas volverán a estar disponibles para la venta.
+- El vencimiento del plazo no deberá cancelar automáticamente un pedido
+  que ya haya sido pagado o que se encuentre en preparación. Las
+  condiciones exactas de estos casos deberán respetar el estado del
+  pedido y las reglas que se definan para sus transiciones.
+
+9.3. Pregunta 29 – Acumulación de promociones
+
+ESTADO: APROBADO (actualizado por Pregunta 41).
+
+Las promociones aplicables en POTS deberán estar aprobadas y configuradas
+por el administrador de tienda. Cuando varias promociones vigentes
+apliquen al mismo producto/venta y cumplan sus condiciones, serán
+acumulables.
+
+Reglas:
+- Solo se aplican promociones vigentes aprobadas/configuradas por el
+  administrador.
+- La acumulación será automática entre promociones vigentes aplicables
+  (siempre acumulables), siempre que cumplan condiciones.
+- Orden de cálculo: primero se aplican promociones por cantidad (ej.
+  3x2) y luego descuentos porcentuales o de valor fijo sobre el
+  subtotal resultante.
+- POTS verificará las condiciones de las promociones antes de aplicar
+  los descuentos.
+- El sistema calculará el precio final y conservará el registro de las
+  promociones aplicadas en cada venta, incluyendo su valor descontado.
+
+9.4. Pregunta 30 – Operaciones sensibles que requieren autorización
+
+ESTADO: APROBADO.
+
+Las siguientes operaciones requerirán autorización del administrador de
+tienda:
+- Anulación de ventas después de los primeros cinco (5) minutos.
+- Devoluciones de dinero.
+- Ajustes de inventario.
+- Aprobación de mermas registradas por empleados.
+- Modificación de precios.
+- Descuentos especiales fuera de las promociones configuradas.
+- Retiros extraordinarios de caja.
+
+Reglas de auditoría:
+- POTS identificará al empleado que solicita la autorización.
+- Registrará quién autoriza la operación.
+- Guardará fecha, hora y motivo.
+- No permitirá ejecutar operaciones rechazadas.
+- Mantendrá un historial de auditoría.
+- El administrador podrá consultar las operaciones autorizadas y
+  rechazadas.
+
+9.5. Pregunta 31 – Permisos para modificar precios
+
+ESTADO: APROBADO.
+
+Únicamente el administrador de tienda podrá crear, modificar y actualizar
+los precios de los productos.
+
+Reglas:
+- Los empleados podrán consultar los precios vigentes y utilizarlos en
+  las ventas de acuerdo con sus permisos.
+- Los empleados no podrán proponer ni modificar precios.
+- Cada modificación quedará registrada en el historial de precios.
+
+9.6. Pregunta 32 – Aprobación de ajustes de inventario
+
+ESTADO: APROBADO.
+
+Únicamente el administrador de tienda podrá aprobar los ajustes de
+inventario derivados de diferencias detectadas durante el inventario
+físico.
+
+Reglas:
+- Los empleados autorizados podrán participar en los conteos y registrar
+  las cantidades encontradas, según sus permisos.
+- POTS comparará las existencias físicas con las registradas e
+  identificará sobrantes y faltantes.
+- El administrador revisará las diferencias y será el único autorizado
+  para aprobar el ajuste.
+- El inventario se actualizará después de la aprobación.
+- Se conservarán el motivo, el responsable, la fecha y la hora del
+  ajuste.
+
+9.7. Pregunta 33 – Retiros de dinero de caja
+
+ESTADO: APROBADO.
+
+Los retiros de dinero de caja realizados por un cajero deberán contar
+con permiso o autorización previa del administrador de tienda.
+
+Reglas:
+- El cajero solicitará el retiro e indicará el valor y el motivo.
+- El administrador deberá autorizarlo antes de que se ejecute.
+- Sin autorización, POTS no permitirá registrar el retiro como operación
+  ejecutada.
+- Se registrará quién solicitó y quién autorizó.
+- Se guardarán fecha, hora, valor y motivo.
+- El retiro quedará reflejado en los movimientos de caja y en el cierre
+  del turno.
+
+9.8. Pregunta 34 – Descuentos especiales
+
+ESTADO: APROBADO.
+
+Todo descuento especial que no esté contemplado en las promociones
+configuradas requerirá autorización previa del administrador antes de
+que el cajero pueda aplicarlo.
+
+Reglas:
+- El cajero podrá solicitar el descuento e indicar el motivo y el valor
+  o porcentaje solicitado.
+- El administrador revisará la solicitud.
+- Si la aprueba, POTS permitirá aplicar el descuento.
+- Si la rechaza, el precio permanecerá sin modificaciones.
+- Se registrará quién solicitó y quién autorizó.
+- Se conservará el historial de descuentos especiales.
+
+9.9. Pregunta 35 – Devoluciones de productos y plazo de cinco minutos
+
+ESTADO: APROBADO.
+
+Se establece una excepción para las devoluciones inmediatas de productos
+de una venta recién facturada:
+
+a) Dentro de los primeros cinco (5) minutos posteriores a la
+facturación:
+- El cajero podrá devolver uno o varios productos sin autorización del
+  administrador cuando el cliente cambie de opinión inmediatamente
+  después de la compra.
+- Deberá registrar el motivo.
+- Si corresponde, se registrará el reintegro de dinero.
+- El inventario se actualizará de acuerdo con la condición del producto.
+
+b) Después de los primeros cinco (5) minutos:
+- El cajero deberá solicitar autorización al administrador.
+- El administrador podrá aprobar o rechazar la solicitud.
+- La operación quedará registrada y se actualizarán caja e inventario
+  según corresponda.
+
+Trazabilidad:
+- Factura original.
+- Productos y cantidades devueltas.
+- Motivo.
+- Fecha y hora.
+- Cajero responsable.
+- Administrador que autorizó, cuando corresponda.
+
+El plazo se contará desde la fecha y hora de facturación.
+
+Esta regla complementa la regla general de autorización de devoluciones
+de dinero. La autorización del administrador será necesaria para las
+devoluciones posteriores al plazo indicado y para los reintegros que
+correspondan conforme a las reglas de autorización.
+
+9.10. Pregunta 36 – Clasificación de productos devueltos
+
+ESTADO: APROBADO.
+
+POTS permitirá clasificar los productos devueltos según su condición:
+
+a) Producto en buen estado:
+- Podrá reincorporarse al inventario disponible para la venta.
+- Se actualizarán las existencias.
+- Quedará registrado el movimiento de devolución.
+
+b) Producto dañado o no apto para la venta:
+- No se reincorporará al inventario disponible.
+- Se registrará como producto no vendible.
+- Se conservará el motivo de la devolución.
+- Podrá gestionarse posteriormente como merma, según corresponda.
+
+9.11. Pregunta 37 – Configuración de costos de domicilio
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Únicamente el administrador de tienda podrá gestionar la configuración
+  de los costos/reglas de domicilio.
+- Los cajeros y demás empleados no podrán modificar esta configuración.
+- No se ofrecerá servicio de domicilio cuando la compra sea menor al
+  monto mínimo configurado.
+- El domicilio solo estará disponible cuando la compra sea desde
+  $80.000 COP (ochenta mil pesos colombianos), es decir, mayor o igual
+  a $80.000 COP (>= 80.000).
+- Cuando la compra cumple el monto mínimo y el domicilio está disponible,
+  el domicilio será gratis (sin tarifa de envío).
+- El administrador podrá modificar el monto mínimo cuando sea necesario.
+- POTS calculará y mostrará automáticamente al cliente, antes de confirmar
+  el pedido, si el domicilio está disponible y el costo aplicable ($0
+  cuando cumpla la condición).
+
+Reglas:
+- Si la compra es menor a $80.000 COP, el sistema no permitirá seleccionar
+  entrega a domicilio para ese pedido e informará claramente la condición
+  al cliente.
+- Si la compra es mayor o igual a $80.000 COP, el sistema permitirá
+  seleccionar entrega a domicilio y mostrará costo de domicilio $0.
+- Los cambios de configuración conservarán trazabilidad (usuario, fecha y
+  hora), en línea con las reglas generales de auditoría/configuración.
+
+9.12. Pregunta 38 – Estados y transiciones de pedidos digitales
+
+ESTADO: APROBADO.
+
+POTS manejará los siguientes estados para los pedidos digitales (las
+ventas físicas en POS se registran como venta inmediata, según el flujo
+del punto de venta):
+
+1. Creado/Confirmado: el cliente confirma el pedido; POTS valida
+   disponibilidad y crea la reserva.
+2. Pago pendiente: aplica cuando el pago no está confirmado (por ejemplo,
+   pago en tienda, contraentrega o pago en línea aún no verificado).
+3. Pagado: pago confirmado (pago en línea verificado, o cobrado en
+   tienda/contraentrega según corresponda).
+4. En preparación: el personal está alistando los productos.
+5. Listo para recoger (recogida en tienda) / En camino (domicilio).
+6. Entregado/Completado: pedido entregado; la reserva se convierte en
+   salida definitiva de inventario.
+7. Cancelado: pedido cancelado; la reserva se libera si aún estaba
+   vigente.
+8. Vencido/Expirado: se cumplió la hora de reserva sin cumplir las
+   condiciones definidas; se libera la reserva.
+
+Reglas:
+- Todo cambio de estado registra fecha, hora y usuario responsable
+  (cuando aplique).
+- No se puede marcar como Pagado un pago en línea sin verificación.
+- Un pedido Pagado o En preparación no se cancela automáticamente por
+  vencimiento de la reserva.
+- El inventario solo se descuenta de forma definitiva al marcar el pedido
+  como Entregado/Completado; antes de ese momento se maneja como reserva.
+- La liberación de reserva por Cancelado o Vencido/Expirado solo aplica
+  cuando la reserva siga vigente y no haya sido convertida en salida
+  definitiva.
+
+9.13. Pregunta 39 – Roles y transiciones permitidas para estados de pedidos
+
+ESTADO: APROBADO.
+
+Reglas aprobadas:
+
+1. Sistema (automático):
+   - Puede marcar un pedido como Vencido/Expirado cuando se cumplan los 60
+     minutos de reserva y el pedido siga en un estado elegible (por
+     ejemplo, Creado/Confirmado o Pago pendiente), siempre que no esté
+     Pagado ni En preparación.
+
+2. Empleado autorizado (con permiso de pedidos/ventas):
+   - Puede mover pedidos entre estados operativos según el flujo:
+     Creado/Confirmado -> Pago pendiente o Pagado; Pagado -> En
+     preparación; En preparación -> Listo para recoger / En camino;
+     Listo para recoger / En camino -> Entregado/Completado.
+
+3. Marcado de Pagado:
+   - En pago en tienda o contraentrega, el estado Pagado lo registra el
+     empleado autorizado al momento de cobrar.
+   - En pago en línea, el pedido solo se marca como Pagado cuando la
+     pasarela/confirmación lo verifique; el usuario no puede forzarlo
+     manualmente sin soporte de verificación.
+
+4. Cancelación:
+   - Un empleado autorizado puede cancelar pedidos en estado
+     Creado/Confirmado o Pago pendiente.
+   - Si el pedido ya está Pagado o En preparación, la cancelación requiere
+     autorización del administrador.
+   - Entregado/Completado, Cancelado y Vencido/Expirado son estados
+     finales.
+
+5. Trazabilidad:
+   - Todo cambio manual de estado registra usuario, fecha/hora y motivo.
+   - El motivo es obligatorio en cancelaciones y cambios excepcionales.
+
+9.14. Pregunta 40 – Compatibilidad de básculas (manual y automática)
+
+ESTADO: APROBADO.
+
+POTS soportará desde el inicio las modalidades de pesaje manual y
+automática.
+
+Decisiones aprobadas:
+- Modalidad manual: el empleado digita el peso leído en cualquier
+  báscula; POTS valida el formato/rango y calcula el precio.
+- Modalidad automática: POTS lee el peso desde básculas compatibles
+  conectadas por USB/serial (o canal equivalente configurado) que entreguen
+  el peso en formato texto/numérico legible. En esta etapa la integración
+  se limita a leer el peso; no se contempla enviar precios/PLUs a la
+  báscula.
+- Criterio de compatibilidad: se considerará compatible una báscula que
+  entregue un peso estable y legible por el canal configurado. Los
+  modelos específicos se validarán y documentarán en una lista de
+  dispositivos probados.
+- Fallback obligatorio: si la báscula automática no está conectada, falla
+  o envía una lectura inválida, el cajero podrá continuar con ingreso
+  manual sin perder la venta.
+- Trazabilidad: cuando se registre un pesaje, POTS guardará el peso y la
+  modalidad utilizada (manual o automática) en la venta.
+
+9.15. Pregunta 41 – Cálculo y acumulación de promociones
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Solo se aplican promociones aprobadas y configuradas por el
+  administrador de tienda.
+- Cuando varias promociones vigentes apliquen y cumplan condiciones,
+  serán acumulables (siempre acumulables).
+- Orden de cálculo: primero promociones por cantidad (ej. 3x2) y luego
+  descuentos porcentuales o de valor fijo sobre el subtotal resultante.
+- POTS debe mostrar el desglose de promociones aplicadas y conservar en
+  la venta el registro de las promociones aplicadas y su valor
+  descontado.
+
+9.16. Pregunta 42 – Redondeo de precios y cálculos en COP
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- La moneda de operación es COP (peso colombiano) sin decimales.
+- Cálculo por peso/unidad: total de línea = precio vigente (por kg o por
+  unidad) × cantidad, usando conversión exacta g/kg.
+- Los descuentos/promociones se calculan sobre la base que corresponda
+  según las reglas aprobadas y se registra el valor descontado.
+- Redondeo: los valores monetarios resultantes (total por línea,
+  descuento y total final) se redondean al peso colombiano entero más
+  cercano (regla estándar: .5 redondea hacia arriba).
+- El comprobante/venta muestra subtotal, descuentos y total en COP
+  enteros.
+
+9.17. Pregunta 43 – Operación de pagos digitales (MVP) y pasarela real
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- MVP/piloto: la pasarela de pagos en línea operará en modo
+  simulado/prueba (sin cobro real). La integración con una pasarela real
+  queda prevista para una fase posterior.
+- Transferencias/Nequi/Daviplata en MVP: el cliente indica el medio y
+  proporciona la referencia/comprobante del pago; el pedido queda en Pago
+  pendiente hasta que un empleado autorizado verifique la consignación y
+  lo marque como Pagado (con trazabilidad).
+- Pago en tienda y pago contraentrega se confirman al momento de cobrar,
+  según las reglas de estados/transiciones aprobadas.
+- Datos mínimos a registrar por pago: medio, canal, monto, estado,
+  fecha/hora, referencia/comprobante (cuando aplique) y usuario que
+  verifica (cuando aplique).
+- Pasarela real: se definirá proveedor e integración en una fase futura
+  (no bloquea el MVP).
+
+9.18. Pregunta 44 – Facturación electrónica DIAN: alcance MVP
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- MVP: POTS genera comprobante interno de venta (PDF) con número único,
+  datos de tienda, detalle de productos/cantidades/precios/descuentos/
+  impuestos/total, e impresión/envío por correo cuando el cliente
+  proporcione correo. No se emite documento electrónico DIAN real en el
+  MVP.
+- Preparación para DIAN (MVP): el sistema debe guardar la estructura de
+  datos necesaria para facturación electrónica (datos fiscales de tienda/
+  cliente, impuestos, numeración/estado del documento) y manejar estados
+  de documento electrónico como mínimo: No aplica (comprobante interno),
+  Pendiente, Enviado, Aceptado, Rechazado, Con error.
+- Integración real DIAN: se realizará en fase posterior mediante
+  proveedor tecnológico autorizado; no bloquea el MVP.
+- Regla: no se eliminan comprobantes; anulaciones/devoluciones mantienen
+  trazabilidad y referencia al documento original.
+
+9.19. Pregunta 45 – Impuestos (IVA/otros) en productos y ventas
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Cada producto tendrá configuración de impuesto: Sin IVA o IVA con una
+  tarifa configurable (según aplique al producto; inicialmente se podrán
+  usar 0%, 5% o 19%).
+- El precio configurado por el administrador se interpreta como precio de
+  venta final al público (IVA incluido cuando aplique), para evitar
+  confusión en caja/fruver.
+- El comprobante desglosa subtotal, impuesto y total (en COP enteros,
+  según la regla de redondeo aprobada).
+- Para productos exentos/excluidos o sin impuesto, el comprobante lo
+  mostrará como $0 / "No aplica".
+- Solo el administrador puede configurar la tarifa de impuesto de los
+  productos.
+
+9.20. Pregunta 46 – Stock mínimo y alertas de inventario
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- El administrador configura el stock mínimo por producto, en la unidad
+  del producto (UND, g o kg).
+- POTS evalúa la existencia disponible considerando reservas de pedidos
+  digitales.
+- Genera alerta "Próximo a agotarse" cuando la existencia disponible sea
+  <= stock mínimo y > 0.
+- Genera alerta "Agotado" cuando la existencia disponible sea <= 0.
+- Si un producto no tiene stock mínimo configurado, no genera alerta por
+  mínimo (solo "Agotado" si llega a 0).
+- La alerta se muestra en el centro de notificaciones y como advertencia
+  no bloqueante en POS/canal digital al seleccionar/consultar el
+  producto; la venta/pedido solo se bloquea si no hay disponibilidad
+  suficiente.
+
+9.21. Pregunta 47 – Mecanismo de autorización y auditoría de operaciones sensibles
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Autorización en el momento (POS/operación presencial): para descuentos
+  especiales, retiros de caja, anulaciones/devoluciones que requieran
+  autorización, el administrador autoriza ingresando sus credenciales
+  (usuario + contraseña o PIN) en el mismo punto/flujo; si no autoriza,
+  la operación no se ejecuta.
+- Autorización por gestión (operaciones no inmediatas): para ajustes de
+  inventario y mermas registradas por empleados, la solicitud queda
+  Pendiente en una bandeja/listado para el administrador, quien la
+  aprueba o rechaza desde su sesión.
+- Registro de auditoría (todas): solicitante, autorizador, operación,
+  detalle/valor, motivo, fecha/hora, resultado (aprobada/rechazada/
+  ejecutada) y referencia al documento/registro afectado.
+- Sin bypass: POTS no permite ejecutar la operación sensible sin la
+  autorización requerida según regla.
+- Consulta: el administrador puede filtrar el historial de autorizaciones
+  por fecha, tipo de operación, usuario y resultado.
+
+9.22. Pregunta 48 – Política de acceso para autorización (PIN/credencial)
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- El administrador tendrá una contraseña de cuenta y, opcionalmente, un
+  PIN numérico para autorizaciones rápidas en POS.
+- La autorización en POS puede hacerse con PIN o contraseña del
+  administrador (configurable; por defecto PIN habilitado si está
+  definido).
+- El PIN se almacena de forma segura (hash), solo lo conoce/gestiona el
+  administrador y puede cambiarlo.
+- Tras 5 intentos fallidos de autorización, se bloquea la autorización
+  por PIN por 10 minutos (o hasta que el administrador entre con
+  contraseña).
+- Toda autorización fallida también queda registrada en auditoría (sin
+  exponer la credencial).
+
+9.23. Pregunta 49 – Vencimiento de productos perecederos (lotes/fechas)
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Alcance opcional por producto: el administrador marca si el producto
+  requiere control de vencimiento. Para productos sin control, no se
+  solicita fecha.
+- Registro: al recibir mercancía (compra/recepción) se podrá registrar
+  lote (opcional) y fecha de vencimiento para productos que lo requieran;
+  la existencia queda asociada a esa entrada/lote.
+- Alertas: "Próximo a vencer" cuando falten X días o menos (X
+  configurable por el administrador; por defecto 3 días) y exista stock
+  disponible; "Vencido" cuando la fecha ya pasó y aún hay stock
+  disponible.
+- Operación: POTS muestra advertencia al vender/seleccionar un producto
+  con lote próximo a vencer o vencido. Los lotes vencidos no se pueden
+  vender (solo gestionar como merma/ajuste según corresponda); los
+  próximos a vencer sí se pueden vender, con advertencia.
+- Salida sugerida: al despachar/rotar, POTS sugiere primero el lote con
+  vencimiento más próximo (FEFO). Es una sugerencia operativa, no un
+  bloqueo salvo cuando el lote esté vencido.
+
+9.24. Pregunta 50 – Datos mínimos de la ficha de producto
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+
+Campos obligatorios:
+- Nombre.
+- Categoría.
+- Tipo de venta (por unidad, por peso o ambos según aplique).
+- Unidad base (UND, g o kg).
+- Precio vigente.
+- Estado (activo/inactivo).
+- Impuesto (Sin IVA o IVA con tarifa configurable, según Q45).
+
+Campos opcionales/configurables:
+- Subcategoría.
+- Código de barras.
+- SKU/código interno.
+- Descripción.
+- Fotografía.
+- Marca.
+- Stock mínimo (configurable por producto).
+- Control de vencimiento (según Q49).
+
+Reglas:
+- El nombre debe ser claro; POTS debe evitar duplicados dentro de la
+  tienda o advertir al usuario cuando detecte un posible duplicado.
+- No se eliminan productos con historial de operaciones; se inactivan.
+- Si existe código de barras, debe ser único y no podrá asignarse a otro
+  producto.
+- Los cambios de precio quedan registrados en el historial (según Q27).
+
+9.25. Pregunta 51 – Autenticación y gestión de acceso
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Inicio de sesión con nombre de usuario + contraseña (no se utiliza
+  correo electrónico para el inicio de sesión). Cada persona debe usar su
+  propia cuenta; no se comparten cuentas.
+- Creación de cuentas: el desarrollador crea las cuentas de
+  administradores; el administrador crea las cuentas de cajeros/empleados.
+- Contraseñas: quien crea la cuenta define una contraseña inicial; el
+  usuario puede cambiar su propia contraseña. El administrador puede
+  restablecer la contraseña de sus empleados; el desarrollador puede
+  restablecer la contraseña de los administradores.
+- Bloqueo por intentos fallidos: tras 5 intentos fallidos de inicio de
+  sesión, la cuenta se bloquea temporalmente por 15 minutos (con registro
+  en auditoría).
+- Sesiones: cierre manual de sesión y expiración por inactividad
+  (configurable; por defecto 30 minutos).
+- Trazabilidad: las acciones relevantes quedan asociadas al usuario
+  autenticado.
+
+9.26. Pregunta 52 – Modelo de permisos por módulo/acción
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Modelo de permisos por usuario: el administrador asigna permisos a cada
+  cuenta de empleado/cajero. Se podrán usar perfiles base opcionales (por
+  ejemplo, "Cajero", "Bodega") que el administrador puede ajustar.
+- Módulos/acciones controlables (mínimo): Ventas/POS, Pedidos digitales,
+  Productos y precios (los precios solo los modifica el administrador),
+  Inventario, Compras/proveedores, Mermas, Caja (apertura/cierre/retiros),
+  Reportes (solo administrador por defecto), Promociones (solo
+  administrador), Configuración (solo administrador) y Usuarios/permisos
+  (solo administrador).
+- Las acciones sensibles (descuentos especiales, retiros, anulaciones
+  fuera de regla, ajustes, devoluciones según regla, etc.) requieren
+  además la autorización del administrador aunque el usuario tenga permiso
+  operativo relacionado.
+- Principio de mínimo privilegio: un usuario nuevo no tiene permisos
+  operativos hasta que el administrador los asigne.
+- Los cambios de permisos quedan en auditoría (quién cambió, a quién, qué
+  permiso, fecha y hora).
+
+9.27. Pregunta 53 – Entregables de cierre de OE1
+
+ESTADO: APROBADO.
+
+Se aprueban los siguientes entregables para dar por completado OE1
+(cuando estén definidos y revisados):
+
+1. Documento consolidado de requerimientos (este .txt) con decisiones
+   aprobadas/pendientes, actores, reglas y alcance.
+2. Matriz de trazabilidad de requerimientos (ID, descripción, prioridad
+   Must/Should/Could, estado, módulo, observaciones).
+3. Lista de reglas de negocio y validaciones (resumen operacional por
+   módulo).
+4. Catálogo de roles/permisos (matriz rol/permiso por módulo/acción).
+5. Glosario y supuestos/restricciones (COP, una sola tienda, MVP de
+   pagos/facturación, etc.).
+
+Con estos entregables definidos y revisados se considerará OE1 terminado
+y se pasará a OE2.
+
+9.28. Pregunta 54 – Prioridades y alcance MVP (Must/Should/Could)
+
+ESTADO: APROBADO.
+
+Clasificación aprobada para la matriz de trazabilidad y el alcance:
+
+Must (MVP):
+- Autenticación/usuarios/roles/permisos y auditoría básica.
+- Catálogo: categorías/subcategorías, productos (ficha mínima), UND/g/kg,
+  precios + historial, impuestos.
+- POS: ventas por unidad/peso, báscula manual + automática, código de
+  barras/búsqueda, descuentos/promociones aprobadas.
+- Inventario: existencias, reservas 1h, descuento definitivo al
+  entregar/completar, stock mínimo y alertas de agotado/próximo a
+  agotarse.
+- Vencimientos/lotes/FEFO (control opcional por producto, alertas y
+  bloqueo de vencidos).
+- Compras/proveedores/recepciones parciales.
+- Caja por turnos (apertura/cierre/ingresos/retiros con autorización).
+- Devoluciones/cambios/anulaciones según reglas aprobadas.
+- Comprobantes internos PDF (sin DIAN real).
+- Pedidos digitales invitado (recogida + domicilio desde $80.000 COP
+  gratis), estados/transiciones y trazabilidad.
+- Pagos MVP: en tienda/contraentrega + transferencia/Nequi/Daviplata con
+  verificación manual + pasarela en línea simulada.
+- Mermas e inventario físico con aprobación/ajustes.
+- Configuración de tienda/horarios/disponibilidad.
+- Reportes básicos operativos y centro de notificaciones.
+
+Should (si el tiempo lo permite, dentro del alcance):
+- Fotos de productos en POS/catálogo.
+- Reportes avanzados con gráficas y exportación Excel/PDF completa.
+- Gestión/consulta de clientes frecuentes para facturación.
+
+Could (fase posterior / fuera de MVP):
+- Integración con pasarela de pagos real.
+- Facturación electrónica DIAN real con proveedor tecnológico.
+- Multi-tienda.
+- Integraciones contables/ERP o app móvil dedicada.
+
+9.29. Pregunta 55 – Restricciones y supuestos clave
+
+ESTADO: APROBADO.
+
+Restricciones y supuestos aprobados:
+
+1. Alcance/negocio: una sola tienda tipo fruver en Colombia; moneda COP;
+   operación en español.
+2. Canales: POS para personal autorizado; canal digital público para
+   consulta y pedidos como invitado (sin cuenta).
+3. Conectividad: el canal digital requiere conexión a internet. El POS
+   requiere conectividad para la sincronización/operación del sistema; la
+   pasarela real y la DIAN real no son dependencias del MVP
+   (simulado/comprobante interno).
+4. Hardware/equipos: se asume disponibilidad de equipos según operación
+   (PC/tablet POS, lector de código de barras, báscula compatible,
+   impresora). El datáfono es externo: POTS registra el pago con tarjeta
+   como medio de pago, pero no se integra directamente con el datáfono en
+   el MVP.
+5. Seguridad/datos: credenciales/PIN con hash, control por roles/permisos,
+   mínimo privilegio y auditoría. Respaldos y restauración de base de
+   datos se detallarán en OE2/OE4.
+6. Cumplimiento/dependencias: tratamiento de datos personales limitado a
+   lo mínimo necesario para la operación/pedido/facturación; integración
+   DIAN real y pasarela real quedan para fase posterior con proveedor
+   autorizado/definido.
+
+9.30. Pregunta 56 – Revisión final y declaración de cierre de OE1
+
+ESTADO: APROBADO.
+
+Se declara OE1 como CERRADO con las decisiones aprobadas en este
+documento (preguntas/anexos consolidados hasta la Pregunta 55).
+
+Entregables de OE1 aceptados:
+- Documento consolidado de requerimientos (este archivo).
+- Matriz de trazabilidad de requerimientos (Must/Should/Could).
+- Lista de reglas de negocio y validaciones.
+- Catálogo de roles/permisos.
+- Glosario y supuestos/restricciones.
+
+Nota: los artefactos formales de matriz/reglas/roles/glosario podrán
+materializarse como documentos separados en la etapa de documentación,
+pero su contenido base ya quedó definido en este consolidado.
+
+Pendientes trasladados a OE2/OE3/OE4 (no bloquean OE1):
+- Modelos/protocolos específicos de básculas probadas.
+- Integración real de pasarela de pagos.
+- Integración real DIAN con proveedor tecnológico autorizado.
+- Detalles finos de redondeo/compatibilidad de promociones en casos
+  especiales.
+- Política de respaldos/restauración.
+- Excepciones operativas puntuales de estados de pedidos si aparecen.
+
+Siguiente etapa: OE2 – Diseñar componentes y sincronización.
+
+======================================================================
+10. ESTADO ACTUALIZADO DEL LEVANTAMIENTO
+======================================================================
+
+Decisiones nuevas aprobadas:
+- Historial de precios por producto.
+- Reserva de inventario de una hora para todos los métodos de pago de
+  pedidos digitales.
+- Promociones: solo aplican las aprobadas/configuradas por el admin;
+  cuando varias apliquen y cumplan condiciones, son acumulables en este
+  orden: primero por cantidad (ej. 3x2) y luego descuentos %/valor fijo
+  sobre el subtotal resultante (actualiza Q29).
+- Autorización del administrador para las operaciones sensibles
+  enumeradas.
+- Modificación de precios exclusiva del administrador.
+- Aprobación de ajustes de inventario exclusiva del administrador.
+- Autorización previa del administrador para retiros de caja.
+- Autorización previa del administrador para descuentos especiales
+  fuera de promociones.
+- Devolución inmediata de productos sin autorización dentro de los
+  primeros cinco minutos posteriores a la facturación.
+- Autorización del administrador para devoluciones después de los
+  primeros cinco minutos.
+- Clasificación de productos devueltos como vendibles o no vendibles.
+- Costos de domicilio: solo el administrador los configura; no hay
+  domicilio si la compra es menor a $80.000 COP; si la compra es desde
+  $80.000 COP (>= 80.000), el domicilio está disponible y es gratis; el
+  admin puede modificar el monto mínimo y POTS muestra la condición/costo
+  antes de confirmar.
+- Estados y transiciones de pedidos digitales (creado/confirmado, pago
+  pendiente, pagado, en preparación, listo para recoger/en camino,
+  entregado/completado, cancelado, vencido/expirado) con reglas de
+  trazabilidad, verificación de pago y descuento definitivo al entregar.
+- Roles/transiciones de pedidos: vencimiento automático por sistema;
+  cambios operativos por empleado autorizado; pago en línea solo con
+  verificación; cancelación con autorización admin si ya está pagado/en
+  preparación; estados finales y motivo obligatorio en cancelaciones.
+- Básculas: soporte desde inicio para pesaje manual y automático (lectura
+  de peso por USB/serial), con fallback a manual, criterio de
+  compatibilidad por peso estable/legible y trazabilidad de modalidad.
+- Redondeo COP: valores monetarios al peso entero más cercano (0.5 hacia
+  arriba), subtotal/descuentos/total en enteros.
+- Pagos digitales MVP: pasarela en línea simulada/prueba; transferencias
+  Nequi/Daviplata/transferencia con referencia y verificación manual por
+  empleado autorizado; pasarela real en fase futura.
+- Facturación MVP: comprobante interno PDF (no DIAN real); se prepara
+  estructura/estados para integración DIAN real en fase posterior.
+- Impuestos: producto con Sin IVA o IVA configurable (0/5/19% inicial);
+  precio final al público incluye IVA cuando aplique; solo admin configura
+  impuestos.
+- Stock mínimo por producto (UND/g/kg) configurado por admin; alertas
+  por existencia disponible (incluye reservas): próximo a agotarse y
+  agotado.
+- Autorización de operaciones sensibles: en el momento (credenciales
+  admin en POS/flujo) o por bandeja pendiente (ajustes/mermas); auditoría
+  completa, sin bypass y consulta filtrable por el admin.
+- Política de autorización POS: PIN opcional o contraseña admin; PIN con
+  hash; bloqueo por 5 intentos fallidos (10 min) y registro de fallos.
+- Vencimiento opcional por producto: lote/fecha en recepción, alertas
+  próximo a vencer/vencido (X días configurable, 3 por defecto), FEFO
+  sugerido; lote vencido no se vende.
+- Ficha mínima de producto definida (campos obligatorios/opcionales) con
+  reglas de no eliminación por historial, unicidad de código de barras y
+  control de duplicados de nombre.
+- Autenticación: inicio de sesión por nombre de usuario + contraseña (sin
+  correo), cuentas no compartidas, restablecimiento por rol responsable,
+  bloqueo por 5 intentos (15 min), sesión con cierre manual y expiración
+  por inactividad (30 min por defecto).
+- Permisos por usuario/módulo/acción con perfiles base opcionales,
+  mínimo privilegio, acciones sensibles con autorización admin y
+  auditoría de cambios de permisos.
+- Entregables de cierre de OE1 definidos: consolidado, matriz de
+  trazabilidad (Must/Should/Could), reglas/validaciones, matriz
+  roles/permisos y glosario/supuestos/restricciones.
+- Prioridades/MVP aprobadas (Q54): FEFO/vencimientos en Must; fotos de
+  productos en Should; pasarela real, DIAN real, multi-tienda e
+  integraciones externas en Could.
+- Restricciones/supuestos aprobados (Q55): una sola tienda COP/español,
+  POS autorizado + canal público invitado, datáfono externo no integrado
+  en MVP, dependencias DIAN/pasarela real fuera del MVP.
+- Cierre OE1 aprobado (Q56): OE1 CERRADO; pendientes técnicos/futuros
+  trasladados a OE2/OE3/OE4.
+
+Tema parcialmente definido:
+- Ninguno en la Pregunta 37 (costos de domicilio).
+
+Los demás temas técnicos y reglas de negocio pendientes del documento
+original continúan pendientes, salvo que se aprueben expresamente en
+conversaciones posteriores.
+
+======================================================================
+11. CONTINUIDAD DEL TRABAJO
+======================================================================
+
+La Pregunta 37 quedó cerrada: domicilio disponible solo desde $80.000 COP
+(>= 80.000) y, en ese caso, gratis; configurable únicamente por el
+administrador. La Pregunta 38 quedó aprobada con los estados/transiciones
+de pedidos digitales. La Pregunta 39 quedó aprobada con los roles y
+transiciones permitidas para cambios de estado. La Pregunta 40 quedó
+aprobada con compatibilidad de básculas manual y automática desde el
+inicio. La Pregunta 41 quedó aprobada: promociones solo aprobadas por el
+administrador y acumulables (orden: cantidad, luego %/valor fijo). La
+Pregunta 42 quedó aprobada con la regla de redondeo en COP. La
+Pregunta 43 quedó aprobada: pasarela en línea simulada en MVP y pasarela
+real en el futuro; pagos por transferencia/Nequi/Daviplata con
+verificación manual. La Pregunta 44 quedó aprobada: facturación DIAN real
+en fase posterior; MVP con comprobante interno PDF y estructura/estados
+preparados para DIAN. La Pregunta 45 quedó aprobada: impuestos por
+producto (Sin IVA o IVA configurable), precio final incluye IVA cuando
+aplique. La Pregunta 46 quedó aprobada: stock mínimo por producto y
+alertas por existencia disponible. La Pregunta 47 quedó aprobada: mecanismo
+de autorización (en el momento o por bandeja) y auditoría de operaciones
+sensibles. La Pregunta 48 quedó aprobada: política de PIN/credencial para
+autorización en POS. La Pregunta 49 quedó aprobada: control opcional de
+vencimiento por lotes/fechas (FEFO sugerido, vencidos no vendibles). La
+Pregunta 50 quedó aprobada: ficha mínima de producto y reglas de
+catalogación. La Pregunta 51 quedó aprobada: autenticación por nombre de
+usuario + contraseña y reglas de sesión/bloqueo. La Pregunta 52 quedó
+aprobada: modelo de permisos por usuario/módulo/acción. La Pregunta 53
+quedó aprobada: entregables de cierre de OE1 definidos. La Pregunta 54
+quedó aprobada: prioridades Must/Should/Could y alcance MVP (FEFO en
+Must, fotos en Should). La Pregunta 55 quedó aprobada: restricciones y
+supuestos clave. La Pregunta 56 quedó aprobada: revisión final y cierre.
+
+OE1 DECLARADO CERRADO (decisiones aprobadas y entregables base definidos).
+Pendientes técnicos/de integración se trasladan a OE2/OE3/OE4 según
+corresponda.
+
+Siguiente acción: iniciar OE2 – Diseñar componentes y sincronización.
+
+Fin del anexo de actualización.
+======================================================================
+12. OE2 - DISEÑAR COMPONENTES Y SINCRONIZACIÓN (EN PROGRESO)
+======================================================================
+
+Estado: EN PROGRESO.
+
+OE2.1. Arquitectura general y POS offline (MVP)
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- A. Solo el POS de tienda tendrá modo offline; el canal digital no.
+- B. Las ventas offline se permiten aunque no haya validación de stock en
+  línea. Si al sincronizar hay conflicto (ej. stock insuficiente por
+  movimientos concurrentes), la venta no se pierde: se registra y se
+  genera alerta al administrador para revisión/ajuste.
+- C. El modo offline del POS entra en MVP.
+- D. POS en navegador web (con capacidad offline).
+
+Alcance/arquitectura resultante:
+- Arquitectura centralizada cliente-servidor (una tienda, una BD,
+  backend/API como fuente de verdad).
+- Componentes: Backend/API, BD central, POS web en tienda (con soporte
+  offline), canal digital web público, panel administrativo (integrado
+  por roles en el mismo sistema web).
+- Funciona offline en POS: inicio de sesión con usuarios previamente
+  sincronizados en ese equipo; catálogo/precios/promociones vigentes en
+  caché local; registro de ventas por unidad/peso; cobro en
+  efectivo/tarjeta (registro local; datáfono externo); impresión de
+  comprobante interno local; movimientos básicos de caja/turno.
+- No funciona offline: canal digital, recepción de pedidos web, envío de
+  correos, verificación de pagos digitales/transferencias, cambios
+  administrativos centralizados, reportes globales en tiempo real.
+- Sincronización: operaciones offline en cola local y sincronización
+  automática al reconectar, en orden cronológico. Conflictos generan
+  alerta al admin sin perder la venta.
+- Ajuste de consistencia respecto a Q55: el POS debe soportar operación
+  offline en tienda; el canal digital sí requiere conectividad.
+
+OE2.2. Sincronización offline y resolución de conflictos
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Cada operación offline lleva UUID, fecha/hora local, usuario,
+  caja/dispositivo y estado de sincronización (pendiente, sincronizada,
+  conflicto).
+- Al reconectar: sincronización automática en orden cronológico, con
+  reintentos e idempotencia por UUID (sin duplicados).
+- Ventas offline usan precio/promoción vigente en caché local al momento
+  de la venta; se guarda versión/regla aplicada para auditoría.
+- Conflicto de inventario al sincronizar: la venta se acepta y se marca
+  conflicto_stock; se genera alerta al admin; no se borra la venta.
+- Datos sincronizados al POS: usuarios/roles permitidos del equipo,
+  catálogo activo, precios, promociones vigentes, impuestos,
+  configuración de caja y stock mínimo (periódica y al iniciar sesión con
+  conexión).
+- Caché local solo con datos operativos necesarios; sin credenciales en
+  texto plano.
+
+OE2.3. Componentes lógicos y responsabilidades
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Frontend POS Web (tienda, con offline): ventas, caja, inventario
+  operativo y gestión de pedidos; caché local/cola offline y
+  sincronización.
+- Frontend Canal Digital (público): catálogo, carrito, checkout como
+  invitado y confirmación de pedido (sin cuenta).
+- Panel Admin (integrado por roles en el mismo sistema web):
+  usuarios/permisos, productos/precios/promociones, compras, reportes,
+  configuración.
+- Backend API (monolito modular para MVP): módulos Auth/Permisos,
+  Catálogo/Precios, Inventario/Reservas, Ventas/POS, Pedidos,
+  Compras/Proveedores, Caja, Promociones, Notificaciones, Reportes,
+  Auditoría.
+- BD central relacional: única fuente de verdad.
+- Worker/procesos programados: expiración de reservas (60 min), alertas,
+  activación/desactivación de promociones por fecha, reintentos.
+- Comunicación: API REST JSON sobre HTTPS. POS/Admin con autenticación;
+  canal digital público sin cuenta.
+- Regla: la lógica de negocio crítica (stock, precios, promociones,
+  estados, permisos) se valida en backend; el frontend no es fuente de
+  verdad.
+
+OE2.4. Modelo de inventario, concurrencia y sincronización de stock
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Stock por producto/lote: existencia_fisica, reservada,
+  disponible = existencia_fisica - reservada (la disponibilidad
+  considera reservas digitales).
+- Kardex: toda afectación genera movimiento trazable (entrada por compra,
+  salida por venta POS, reserva por pedido, liberación de reserva,
+  salida definitiva por entrega, merma, ajuste, devolución).
+- Pedido digital (online): al confirmar, en transacción BD se valida
+  disponible >= cantidad y se crea pedido + reserva + movimiento de
+  reserva atómicamente; si no hay disponibilidad, no se confirma.
+- Entrega digital: al pasar a Entregado/Completado la reserva se
+  convierte en salida definitiva (descuenta existencia física y libera
+  reserva). Cancelado/Vencido libera reserva (según Q38/Q39).
+- Venta POS online: valida disponibilidad y registra venta + salida
+  definitiva atómicamente al confirmar.
+- Venta POS offline (al sincronizar): se aplica el movimiento; si no hay
+  disponibilidad suficiente al sincronizar, se acepta la venta igualmente,
+  se marca conflicto_stock y se genera alerta al admin (sin perder la
+  venta, según OE2.1/OE2.2).
+- Concurrencia: online con transacciones/locking en BD; offline
+  reconciliado por cola idempotente (UUID).
+
+OE2.5. Modelo de datos de alto nivel (entidades principales)
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Seguridad/usuarios: usuarios, roles/perfiles, permisos,
+  usuario_permisos (o rol-permisos), sesiones/tokens, auditoria_eventos.
+- Catálogo: categorias, subcategorias, productos,
+  producto_precios_historial, promociones, promocion_productos_categorias,
+  promocion_aplicaciones_venta.
+- Inventario: inventario_existencias (por producto/lote), lotes
+  (vencimiento opcional), movimientos_inventario (kardex), reservas.
+- Compras: proveedores, ordenes_compra, orden_compra_detalle,
+  recepciones_compra, recepcion_detalle.
+- Ventas/POS: cajas_turnos, ventas, venta_detalle, pagos, devoluciones,
+  devolucion_detalle, comprobantes.
+- Pedidos digitales: pedidos, pedido_detalle, pedido_estado_historial,
+  pedido_contacto_invitado (datos mínimos, sin cuenta).
+- Config/operación: tienda_config, horarios, notificaciones,
+  dispositivos_pos (para offline/sync).
+- Reglas: IDs UUID; borrado lógico donde aplique; timestamps y usuario
+  responsable en tablas críticas.
+
+OE2.6. Comunicación y sincronización POS ↔ Backend ↔ Canal digital
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Fuente de verdad: backend + BD central. POS y canal digital no se
+  comunican directo entre sí; ambos usan la API.
+- Catálogo/precios/promociones: admin guarda en backend; POS online
+  refresca al iniciar sesión, por intervalo configurable (polling) y por
+  acción manual "Actualizar". POS offline usa caché y actualiza al
+  reconectar.
+- Pedidos web → POS: se crean en BD central; el POS los ve por
+  polling/refresh (MVP) y muestra alerta de "Nuevo pedido".
+  (WebSockets/SSE opcional, no obligatorio en MVP).
+- Cambios de estado/pagos/inventario: por API autenticada; POS/canal
+  muestran estado actualizado al consultar/refrescar.
+- Indicadores en POS: En línea, Sin conexión, Sincronizando, Conflictos
+  pendientes y última sincronización exitosa.
+- Errores de sync: reintento automático con backoff; una operación en
+  conflicto no bloquea las demás pendientes.
+
+OE2.7. Canal digital público y flujo de pedido (incluye QR)
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Acceso: canal web público (sin login), accesible por URL y por código QR.
+- QR: el administrador puede generar/descargar/imprimir un QR que apunta a
+  la URL del canal digital de la tienda; el QR solo contiene el enlace
+  (sin lógica de negocio).
+- Flujo del cliente: ver catálogo/categorías/promociones -> agregar al
+  carrito -> checkout como invitado (datos aprobados en Q5.1) -> elegir
+  recogida o domicilio -> seleccionar medio de pago -> confirmar pedido ->
+  ver número y estado del pedido.
+- Reglas visibles: solo se muestran productos activos con precio/promoción
+  vigente y disponibilidad; el domicilio solo se habilita si el total es
+  >= $80.000 COP y se muestra como gratis cuando aplica; si es menor, se
+  informa y no se permite seleccionar domicilio.
+- Confirmación: al confirmar, el backend valida disponibilidad, crea el
+  pedido y la reserva (según reglas aprobadas) y devuelve número/estado
+  inicial.
+- Pagos en canal: se registra el medio seleccionado. Transferencia/
+  Nequi/Daviplata quedan en Pago pendiente (con referencia/comprobante).
+  Pago en línea MVP se maneja como simulación/prueba (sin cobro real).
+  Pago en tienda/contraentrega según corresponda.
+
+OE2.8. Seguridad, permisos API y protección de datos
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Autenticación API (POS/Admin): inicio de sesión devuelve token/sesión
+  segura; endpoints internos requieren autenticación y autorización por
+  rol/permiso.
+- Canal digital público: sin login; solo permite operaciones públicas (ver
+  catálogo y crear pedido). No expone endpoints administrativos ni datos
+  sensibles.
+- Autorización por recurso/acción: validar permisos en backend (no solo en
+  frontend) para módulos sensibles (precios, promociones, caja, ajustes,
+  reportes, usuarios).
+- Protección de datos: contraseñas/PIN con hash seguro; no guardar
+  credenciales en texto plano; datos personales mínimos (pedido/
+  facturación) y acceso restringido por rol.
+- Auditoría y trazabilidad: registrar accesos/acciones sensibles (según
+  Q47/Q48/Q52) con usuario, fecha/hora y resultado.
+- Transporte y sesión: HTTPS obligatorio; expiración de sesión por
+  inactividad (Q51) y cierre de sesión.
+
+OE2.9. Despliegue MVP y respaldos/recuperación (base)
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Despliegue MVP (una sola tienda): 1 instancia de frontend web (POS/Admin
+  + canal público) + 1 instancia backend API + 1 BD relacional
+  centralizada; servicios desplegados en la nube o servidor local de la
+  tienda según viabilidad, con acceso HTTPS.
+- Separación lógica: canal público y POS/Admin usan la misma API pero con
+  rutas/permisos diferenciados.
+- Respaldos de BD: backup automático diario de la base de datos + respaldo
+  manual antes de cambios importantes; retención mínima definida (ej. 30
+  días) y copia almacenada fuera del mismo equipo.
+- Recuperación: procedimiento documentado para restaurar BD y reponer
+  servicio; objetivo operativo: poder recuperar la operación ante falla
+  (RPO/RTO detallados en OE4).
+- Monitoreo mínimo: registro de errores del backend y disponibilidad básica
+  del servicio; alertas operativas del sistema quedan en el centro de
+  notificaciones interno.
+- Ambientes: al menos desarrollo/pruebas y producción (o entorno piloto)
+  separados.
+
+OE2.10. Seguimiento de pedido por invitado y confirmación
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas:
+- Confirmación al crear pedido: la pantalla final muestra número de pedido,
+  resumen (productos/total/entrega/pago) y estado inicial.
+- Seguimiento sin cuenta (invitado): se genera un enlace/código de consulta
+  único (ej. número de pedido + token aleatorio) para ver el estado del
+  pedido; este enlace se muestra al confirmar (y se puede guardar/compartir).
+- Correo opcional: si el cliente proporcionó correo, el sistema podrá
+  enviar la confirmación/enlace de seguimiento (cuando haya conectividad/
+  servicio de correo configurado; en MVP puede quedar como pendiente de
+  configuración).
+- Consulta de estado: el cliente puede consultar estado actual e historial
+  básico (creado, pagado/en preparación, listo/en camino, entregado,
+  cancelado/vencido) sin ver datos de otros clientes.
+- Seguridad: el enlace de consulta no expone datos sensibles innecesarios;
+  el token evita adivinar pedidos por número consecutivo.
+- Operación interna: POS/Admin ve todos los pedidos y su detalle completo;
+  el canal público solo ve el pedido propio mediante el enlace/código.
+
+OE2.11. Contratos/API por módulo y eventos de sincronización (alto nivel)
+
+ESTADO: APROBADO.
+
+Decisiones aprobadas (diseño de alto nivel para MVP; detalle OpenAPI se
+formaliza en implementación/documentación):
+
+1. Auth/usuarios (privado, POS/Admin)
+   - POST /api/v1/auth/login, POST /auth/logout, GET /auth/me
+   - GET/POST/PATCH /users, POST /users/:id/reset-password,
+     GET/PUT /users/:id/permissions
+   - Todas las rutas privadas requieren token/sesión + validación de
+     rol/permiso en backend.
+
+2. Catálogo/configuración (mixto)
+   - Público: GET /public/catalog/products, GET /public/catalog/categories,
+     GET /public/catalog/promotions, GET /public/store/config
+   - Admin (privado): POST/PATCH /products, POST/PATCH /categories,
+     POST/PATCH /promotions, registro de cambio de precio (historial),
+     PATCH /store/config
+
+3. POS/Ventas/Caja (privado)
+   - POST /pos/sales, POST /pos/sales/:id/void, POST /pos/returns
+   - POST /pos/cash-sessions/open|close|movements
+   - Offline/sync: GET /pos/sync/bootstrap, POST /pos/sync/push,
+     GET /pos/sync/pull
+
+4. Inventario/Compras (privado)
+   - GET /inventory, GET /inventory/movements
+   - POST /inventory/adjustments, POST /inventory/waste (con aprobación)
+   - GET/POST/PATCH /suppliers, GET/POST /purchase-orders,
+     POST /purchase-orders/:id/receptions
+   - GET /alerts
+
+5. Pedidos / Canal digital
+   - Público: POST /public/orders, GET /public/orders/:number?token=...,
+     POST /public/orders/:id/payment-reference
+   - Privado: GET /orders, GET /orders/:id, PATCH /orders/:id/status,
+     POST /orders/:id/payments/verify
+
+6. Eventos de sincronización/dominio (MVP por polling/worker)
+   - Mínimos: order.created, order.status_changed, inventory.updated,
+     catalog.updated, reservation.expired, sync.conflict_detected
+   - MVP: consumo por polling (sync/pull) y worker interno; SSE/WebSocket
+     queda como mejora opcional futura.
+
+7. Convenciones
+   - REST JSON sobre HTTPS, versionado /api/v1.
+   - Errores estándar (código, mensaje, detalles).
+   - Idempotencia por UUID en operaciones offline y creación de
+     pedidos/ventas para evitar duplicados.
+   - Paginación/filtros en listados.
+
+Pendiente siguiente (OE2): definir cierre de OE2.
