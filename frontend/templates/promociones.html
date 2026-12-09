@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PALMA - Promociones</title>
+  <link rel="icon" type="image/x-icon" href="/static/img/logo_palma.ico">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Montserrat', 'sans-serif'] },
+          colors: {
+            brand: { DEFAULT: '#1a7c3e', light: '#25a355', dark: '#125b2d', muted: '#e8f5ee', border: '#b6dfc6' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Montserrat', sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#f0f4f1] text-gray-800">
+  <header class="bg-white border-b border-brand-border">
+    <div class="max-w-7xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a href="/dashboard/admin/" class="w-10 h-10 rounded-xl bg-brand-muted text-brand flex items-center justify-center font-black hover:bg-brand hover:text-white transition-colors">←</a>
+        <div>
+          <p class="text-[10px] font-black uppercase tracking-[.25em] text-gray-400">Administración</p>
+          <h1 class="text-xl font-black text-brand tracking-tight leading-none">Promociones</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/catalogo/" target="_blank" rel="noopener" class="hidden sm:inline-flex px-4 py-2 rounded-xl border border-brand-border text-brand text-xs font-black uppercase tracking-wider hover:bg-brand-muted transition-colors">Ver catálogo</a>
+        <button onclick="abrirModal()" class="px-5 py-2.5 rounded-xl bg-brand text-white text-xs font-black uppercase tracking-wider hover:bg-brand-light transition-colors shadow-lg shadow-brand/20">Nueva promoción</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-5 py-8">
+    <section class="grid sm:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl border border-brand-border p-5">
+        <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Promociones</p>
+        <p id="statTotal" class="text-3xl font-black text-brand mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-brand-border p-5">
+        <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Vigentes ahora</p>
+        <p id="statVigentes" class="text-3xl font-black text-green-600 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-brand-border p-5">
+        <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Inactivas</p>
+        <p id="statInactivas" class="text-3xl font-black text-gray-400 mt-1">0</p>
+      </div>
+    </section>
+
+    <section class="mt-6 bg-white rounded-[24px] border border-brand-border overflow-hidden">
+      <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100">
+        <div>
+          <h2 class="font-black text-brand uppercase tracking-tight">Promociones registradas</h2>
+          <p class="text-[11px] font-bold text-gray-400 mt-1">Una promoción simple por producto; si hay conflicto se aplica la de mayor beneficio.</p>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-bold text-gray-500">
+          <input id="soloVigentes" type="checkbox" onchange="cargarPromociones()" class="w-4 h-4 accent-brand">
+          Solo vigentes
+        </label>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-left text-[10px] uppercase tracking-widest text-gray-400">
+            <tr>
+              <th class="px-5 py-3">Producto</th>
+              <th class="px-5 py-3">Promoción</th>
+              <th class="px-5 py-3">Vigencia</th>
+              <th class="px-5 py-3 text-right">Precio base</th>
+              <th class="px-5 py-3 text-right">Precio promo</th>
+              <th class="px-5 py-3 text-center">Estado</th>
+              <th class="px-5 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="7" class="px-5 py-10 text-center text-gray-400 font-semibold">Cargando promociones...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal -->
+  <div id="promoModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm p-4 items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-[26px] shadow-2xl p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Promoción</p>
+          <h3 id="modalTitle" class="text-2xl font-black text-brand tracking-tight">Nueva promoción</h3>
+        </div>
+        <button onclick="cerrarModal()" class="w-9 h-9 rounded-full bg-gray-100 text-gray-500 font-black hover:bg-red-50 hover:text-red-500 transition-colors">×</button>
+      </div>
+
+      <form onsubmit="guardarPromocion(event)" class="mt-5 space-y-4">
+        <input type="hidden" id="promoId">
+
+        <div>
+          <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1.5">Producto</label>
+          <select id="productoSelect" required class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1.5">Tipo</label>
+            <select id="tipoSelect" onchange="actualizarAyudaValor()" class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand">
+              <option value="PORCENTAJE">Porcentaje (%)</option>
+              <option value="PRECIO_ESPECIAL">Precio especial</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1.5">Valor</label>
+            <input id="valorInput" type="number" min="0.01" step="0.01" required class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand">
+            <p id="valorAyuda" class="text-[10px] text-gray-400 font-semibold mt-1">Porcentaje entre 1 y 99.</p>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1.5">Inicia</label>
+            <input id="inicioInput" type="datetime-local" required class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand">
+          </div>
+          <div>
+            <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1.5">Termina</label>
+            <input id="finInput" type="datetime-local" required class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand">
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs font-bold text-gray-600">
+          <input id="activaInput" type="checkbox" checked class="w-4 h-4 accent-brand">
+          Promoción activa
+        </label>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="cerrarModal()" class="flex-1 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-500 text-xs font-black uppercase tracking-widest transition-colors">Cancelar</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-brand text-white text-xs font-black uppercase tracking-widest hover:bg-brand-light transition-colors shadow-lg shadow-brand/20">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/promociones.js"></script>
+</body>
+</html>

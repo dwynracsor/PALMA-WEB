@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Catálogo público PALMA: frutas, verduras y productos frescos con precio y disponibilidad actualizados." />
+  <title>PALMA - Catálogo</title>
+  <link rel="icon" type="image/x-icon" href="/static/img/logo_palma.ico">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Montserrat', 'sans-serif'] },
+          colors: {
+            brand: { DEFAULT: '#1a7c3e', light: '#25a355', dark: '#125b2d', muted: '#e8f5ee', border: '#b6dfc6' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Montserrat', sans-serif; }
+    .scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .scroll::-webkit-scrollbar-thumb { background: #b6dfc6; border-radius: 10px; }
+    .card-enter { animation: cardIn .35s ease both; }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen bg-[#f0f4f1] text-gray-800">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-brand-border">
+    <div class="max-w-7xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
+      <a href="/catalogo/" class="flex items-center gap-3">
+        <img src="/static/img/logo_palma.png" alt="PALMA" class="w-11 h-11 object-contain" onerror="this.style.display='none'">
+        <div>
+          <p class="text-brand font-black uppercase tracking-[.2em] text-lg leading-none">PALMA</p>
+          <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Fruver · catálogo</p>
+        </div>
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="/catalogo/" class="hidden sm:inline-flex px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider text-brand hover:bg-brand-muted transition-colors">Catálogo</a>
+        <a href="/" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-black uppercase tracking-wider hover:bg-brand-light transition-colors">Acceso empleados</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-5 py-8">
+    <section class="bg-gradient-to-br from-brand to-brand-dark rounded-[32px] p-8 md:p-12 text-white shadow-2xl shadow-brand/20 overflow-hidden relative">
+      <div class="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-white/10"></div>
+      <div class="absolute -right-4 top-24 w-40 h-40 rounded-full bg-white/10"></div>
+      <div class="relative max-w-3xl">
+        <p class="text-[11px] font-black uppercase tracking-[.3em] text-white/70">Productos frescos, precios claros</p>
+        <h1 class="text-4xl md:text-6xl font-black tracking-tighter mt-3 leading-[.95]">Del campo a tu mesa,<br>sin sorpresas.</h1>
+        <p class="mt-4 text-sm md:text-base text-white/80 font-medium max-w-xl">Consulta el precio y la disponibilidad actual de nuestros productos. La información se actualiza con el mismo inventario del punto de venta.</p>
+        <div class="mt-7 flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <input id="buscar" type="search" autocomplete="off" placeholder="Buscar tomate, banano, arroz..." oninput="filtrarCatalogo()" class="w-full pl-12 pr-4 py-4 rounded-2xl text-gray-800 text-sm font-semibold outline-none focus:ring-4 focus:ring-white/30 shadow-lg">
+            <svg class="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"/></svg>
+          </div>
+          <button onclick="limpiarFiltros()" class="px-6 py-4 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black uppercase tracking-widest transition-colors">Ver todo</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-black text-brand uppercase tracking-tight">Catálogo disponible</h2>
+          <p id="resumen" class="text-xs font-bold text-gray-400 mt-1">Cargando productos...</p>
+        </div>
+        <div id="chips" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div id="estadoCarga" class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div class="h-64 rounded-[26px] bg-white/70 animate-pulse border border-brand-border"></div>
+        <div class="h-64 rounded-[26px] bg-white/70 animate-pulse border border-brand-border"></div>
+        <div class="h-64 rounded-[26px] bg-white/70 animate-pulse border border-brand-border"></div>
+        <div class="h-64 rounded-[26px] bg-white/70 animate-pulse border border-brand-border"></div>
+      </div>
+
+      <div id="grid" class="mt-8 hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+
+      <div id="vacio" class="hidden mt-10 bg-white border-2 border-dashed border-brand-border rounded-[28px] p-12 text-center">
+        <p class="text-3xl">🌱</p>
+        <p class="mt-3 font-black text-brand uppercase tracking-wide">No encontramos productos</p>
+        <p class="text-xs font-semibold text-gray-400 mt-1">Prueba con otro nombre o quita los filtros.</p>
+        <button onclick="limpiarFiltros()" class="mt-5 px-6 py-3 rounded-xl bg-brand text-white text-xs font-black uppercase tracking-widest">Ver todo el catálogo</button>
+      </div>
+    </section>
+
+    <section class="mt-12 grid md:grid-cols-3 gap-5">
+      <div class="bg-white rounded-[24px] border border-brand-border p-6">
+        <p class="text-2xl">⚖️</p>
+        <h3 class="font-black text-brand uppercase text-sm mt-3">Precio por unidad o peso</h3>
+        <p class="text-xs text-gray-500 font-medium mt-2 leading-relaxed">Cada ficha indica si el precio es por kilogramo o por unidad, igual que en caja.</p>
+      </div>
+      <div class="bg-white rounded-[24px] border border-brand-border p-6">
+        <p class="text-2xl">📦</p>
+        <h3 class="font-black text-brand uppercase text-sm mt-3">Disponibilidad real</h3>
+        <p class="text-xs text-gray-500 font-medium mt-2 leading-relaxed">La disponibilidad se calcula con el inventario vigente del punto de venta.</p>
+      </div>
+      <div class="bg-white rounded-[24px] border border-brand-border p-6">
+        <p class="text-2xl">📱</p>
+        <h3 class="font-black text-brand uppercase text-sm mt-3">Ficha con QR</h3>
+        <p class="text-xs text-gray-500 font-medium mt-2 leading-relaxed">Cada producto tiene una URL estable y un QR para consultarlo desde el celular.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-5 py-8 text-center">
+    <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest">PALMA · Catálogo público de solo lectura</p>
+    <p class="text-[10px] font-semibold text-gray-400 mt-1">Los precios y la disponibilidad pueden cambiar sin previo aviso.</p>
+  </footer>
+
+  <!-- Ficha de producto -->
+  <div id="detalle" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm p-4 items-center justify-center">
+    <div class="bg-white w-full max-w-4xl max-h-[92vh] rounded-[30px] shadow-2xl overflow-hidden flex flex-col md:flex-row">
+      <div class="md:w-1/2 bg-brand-muted/60 relative min-h-[260px] md:min-h-full flex items-center justify-center">
+        <img id="detalleImagen" alt="" class="absolute inset-0 w-full h-full object-cover hidden">
+        <div id="detallePlaceholder" class="text-7xl md:text-8xl">🥬</div>
+        <button onclick="cerrarDetalle()" class="md:hidden absolute top-4 right-4 w-10 h-10 rounded-full bg-white/90 text-gray-600 font-black shadow-lg">×</button>
+      </div>
+      <div class="md:w-1/2 p-6 md:p-8 overflow-y-auto scroll">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <span id="detalleCategoria" class="inline-flex px-3 py-1 rounded-full bg-brand-muted text-brand text-[10px] font-black uppercase tracking-wider"></span>
+            <h2 id="detalleNombre" class="text-3xl font-black text-gray-800 tracking-tight mt-3 leading-tight"></h2>
+            <p id="detalleSku" class="text-[10px] font-bold text-gray-400 mt-2"></p>
+          </div>
+          <button onclick="cerrarDetalle()" class="hidden md:flex w-10 h-10 shrink-0 rounded-full bg-gray-100 hover:bg-red-50 hover:text-danger text-gray-500 font-black items-center justify-center">×</button>
+        </div>
+
+        <div class="mt-6 flex items-end gap-3">
+          <p id="detallePrecio" class="text-4xl font-black text-brand tracking-tighter"></p>
+          <p id="detalleUnidadPrecio" class="text-xs font-bold text-gray-400 pb-1"></p>
+        </div>
+        <p id="detallePrecioBase" class="hidden text-sm font-bold text-gray-400 line-through mt-1"></p>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <span id="detalleEstado" class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider"></span>
+          <span id="detallePromo" class="hidden px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-[10px] font-black uppercase tracking-wider"></span>
+        </div>
+
+        <div class="mt-6 grid grid-cols-2 gap-3">
+          <div class="rounded-2xl border border-brand-border bg-brand-muted/40 p-4">
+            <p class="text-[9px] font-black text-gray-400 uppercase tracking-widest">Tipo de venta</p>
+            <p id="detalleTipo" class="text-sm font-black text-gray-700 mt-1"></p>
+          </div>
+          <div class="rounded-2xl border border-brand-border bg-brand-muted/40 p-4">
+            <p class="text-[9px] font-black text-gray-400 uppercase tracking-widest">Disponibilidad</p>
+            <p id="detalleDisponible" class="text-sm font-black text-gray-700 mt-1"></p>
+          </div>
+        </div>
+
+        <div class="mt-6 rounded-2xl border border-brand-border p-4 flex flex-col sm:flex-row items-center gap-4">
+          <div id="qrBox" class="w-[132px] h-[132px] bg-white border border-gray-100 rounded-xl flex items-center justify-center overflow-hidden shrink-0"></div>
+          <div class="flex-1 text-center sm:text-left">
+            <p class="text-[10px] font-black text-brand uppercase tracking-widest">Ficha permanente</p>
+            <p class="text-[10px] font-semibold text-gray-400 mt-1 break-all" id="detalleUrl"></p>
+            <div class="mt-3 flex flex-wrap justify-center sm:justify-start gap-2">
+              <button onclick="copiarEnlace()" class="px-4 py-2 rounded-xl bg-brand text-white text-[10px] font-black uppercase tracking-widest">Copiar enlace</button>
+              <a id="detalleAbrir" href="#" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl border border-brand-border text-brand text-[10px] font-black uppercase tracking-widest">Abrir ficha</a>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="cerrarDetalle()" class="mt-6 w-full py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-500 text-xs font-black uppercase tracking-widest md:hidden">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="/static/js/catalogo.js"></script>
+</body>
+</html>

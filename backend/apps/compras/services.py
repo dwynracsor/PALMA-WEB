@@ -12,6 +12,12 @@ from .models import DetalleCompra, FacturaCompra
 
 @transaction.atomic
 def crear_compra(*, empleado, payload: dict) -> FacturaCompra:
+    key = (payload.get("idempotency_key") or "").strip() or None
+    if key:
+        existente = FacturaCompra.objects.filter(idempotency_key=key, empleado=empleado).first()
+        if existente is not None:
+            return existente
+
     proveedor = Proveedor.objects.get(pk=payload["id_proveedor"])
     items = payload.get("items") or []
     if not items:
@@ -25,6 +31,7 @@ def crear_compra(*, empleado, payload: dict) -> FacturaCompra:
         fecha_compra=fecha_compra,
         total_compra=Decimal("0"),
         observacion=payload.get("observacion", ""),
+        idempotency_key=key,
     )
 
     total = Decimal("0")

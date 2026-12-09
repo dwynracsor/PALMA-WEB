@@ -1,10 +1,13 @@
 from decimal import Decimal
 
+from django.db import IntegrityError
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
+from backend.apps.usuarios.models import Accion, Modulo
+from backend.apps.usuarios.permisos import require_permiso
 from backend.apps.ventas.models import CajaSesion, Devolucion, Factura, MovimientoCaja, Pago
 from backend.apps.ventas.services import (
     anular_venta,
@@ -55,6 +58,7 @@ class VentaIn(Schema):
     monto_recibido: float = 0
     descuento: float = 0
     referencia: str = ""
+    idempotency_key: str | None = None
     pagos: list[PagoIn] | None = None
     items: list[ItemVentaIn]
 
@@ -71,9 +75,15 @@ class DevolucionIn(Schema):
     items: list[ItemDevolucionIn]
 
 
-def require_auth(request):
-    if not request.user.is_authenticated:
-        raise HttpError(401, "No autenticado.")
+def _factura_existente(key: str | None, empleado):
+    if not key:
+        return None
+    return (
+        Factura.objects.select_related("empleado", "cliente")
+        .prefetch_related("detalles__producto", "pagos")
+        .filter(idempotency_key=key, empleado=empleado)
+        .first()
+    )
 
 
 def caja_out(s):
@@ -165,22 +175,25 @@ def factura_out(f: Factura):
                 "cantidad": float(d.cantidad),
                 "unidad_medida": d.unidad_medida,
                 "precio_unitario": float(d.precio_unitario),
+                "precio_base": float(d.precio_base) if d.precio_base is not None else float(d.precio_unitario),
+                "promocion": d.promocion.descripcion if d.promocion else None,
+                "descuento_promocion": float(d.descuento_promocion),
                 "subtotal_linea": float(d.subtotal_linea),
             }
-            for d in f.detalles.select_related("producto").all()
+            for d in f.detalles.select_related("producto", "promocion").all()
         ],
     }
 
 
 @router.get("/caja/actual")
 def caja_actual(request):
-    require_auth(request)
+    require_permiso(request, Modulo.CAJA, Accion.VER)
     return caja_out(obtener_caja_abierta(request.user))
 
 
 @router.post("/caja/abrir")
 def abrir_caja(request, payload: CajaAbrirIn):
-    require_auth(request)
+    require_permiso(request, Modulo.CAJA, Accion.CREAR)
     if obtener_caja_abierta(request.user):
         raise HttpError(400, "Ya existe una caja abierta para este usuario.")
     sesion = CajaSesion.objects.create(empleado=request.user, monto_inicial=Decimal(str(payload.monto_inicial)))
@@ -189,7 +202,7 @@ def abrir_caja(request, payload: CajaAbrirIn):
 
 @router.post("/caja/cerrar")
 def cerrar_caja(request, payload: CajaCerrarIn):
-    require_auth(request)
+    require_permiso(request, Modulo.CAJA, Accion.CREAR)
     sesion = obtener_caja_abierta(request.user)
     if not sesion:
         raise HttpError(400, "No hay caja abierta.")
@@ -205,7 +218,7 @@ def cerrar_caja(request, payload: CajaCerrarIn):
 
 @router.get("/caja/movimientos")
 def listar_movimientos_caja(request):
-    require_auth(request)
+    require_permiso(request, Modulo.CAJA, Accion.VER)
     sesion = obtener_caja_abierta(request.user)
     if not sesion:
         return []
@@ -215,7 +228,7 @@ def listar_movimientos_caja(request):
 
 @router.post("/caja/movimientos")
 def crear_movimiento_caja(request, payload: MovimientoCajaIn):
-    require_auth(request)
+    require_permiso(request, Modulo.CAJA, Accion.CREAR)
     sesion = obtener_caja_abierta(request.user)
     if not sesion:
         raise HttpError(400, "No hay caja abierta.")
@@ -236,9 +249,18 @@ def crear_movimiento_caja(request, payload: MovimientoCajaIn):
 
 @router.post("/ventas")
 def crear_venta_api(request, payload: VentaIn):
-    require_auth(request)
+    require_permiso(request, Modulo.VENTAS, Accion.CREAR)
+    key = (payload.idempotency_key or "").strip() or None
+    existente = _factura_existente(key, request.user)
+    if existente is not None:
+        return factura_out(existente)
     try:
         factura = crear_venta(empleado=request.user, payload=payload.model_dump())
+    except IntegrityError:
+        existente = _factura_existente(key, request.user)
+        if existente is not None:
+            return factura_out(existente)
+        raise HttpError(409, "No se pudo registrar la venta por un conflicto de idempotencia.")
     except Exception as e:
         raise HttpError(400, str(e))
     return factura_out(factura)
@@ -246,7 +268,7 @@ def crear_venta_api(request, payload: VentaIn):
 
 @router.get("/ventas")
 def listar_ventas(request):
-    require_auth(request)
+    require_permiso(request, Modulo.VENTAS, Accion.VER)
     qs = (
         Factura.objects.select_related("empleado", "cliente")
         .prefetch_related("detalles__producto", "pagos")
@@ -258,7 +280,7 @@ def listar_ventas(request):
 
 @router.get("/ventas/{factura_id}")
 def detalle_venta(request, factura_id: int):
-    require_auth(request)
+    require_permiso(request, Modulo.VENTAS, Accion.VER)
     f = get_object_or_404(
         Factura.objects.select_related("empleado", "cliente").prefetch_related("detalles__producto", "pagos"),
         pk=factura_id,
@@ -270,7 +292,7 @@ def detalle_venta(request, factura_id: int):
 
 @router.post("/ventas/{factura_id}/anular")
 def anular_venta_api(request, factura_id: int, payload: AnulacionIn):
-    require_auth(request)
+    require_permiso(request, Modulo.VENTAS, Accion.EDITAR)
     try:
         factura = anular_venta(factura_id=factura_id, empleado=request.user, motivo=payload.motivo)
     except Factura.DoesNotExist:
@@ -284,7 +306,7 @@ def anular_venta_api(request, factura_id: int, payload: AnulacionIn):
 
 @router.post("/ventas/{factura_id}/devoluciones")
 def crear_devolucion_api(request, factura_id: int, payload: DevolucionIn):
-    require_auth(request)
+    require_permiso(request, Modulo.VENTAS, Accion.EDITAR)
     try:
         devolucion = crear_devolucion(
             factura_id=factura_id,
@@ -301,7 +323,7 @@ def crear_devolucion_api(request, factura_id: int, payload: DevolucionIn):
 
 @router.get("/ventas/{factura_id}/devoluciones")
 def listar_devoluciones(request, factura_id: int):
-    require_auth(request)
+    require_permiso(request, Modulo.VENTAS, Accion.VER)
     factura = get_object_or_404(Factura.objects.select_related("empleado"), pk=factura_id)
     if not getattr(request.user, "es_admin", False) and factura.empleado_id != request.user.id:
         raise HttpError(403, "No autorizado.")

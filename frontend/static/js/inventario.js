@@ -59,6 +59,7 @@ function abrirModalProducto(prod=null){
   document.getElementById('unidadMedida').value = prod?.unidad_medida || 'KG';
   document.getElementById('precioVenta').value = prod?.precio_venta || '';
   document.getElementById('stockMinimo').value = prod?.stock_minimo || 0;
+  document.getElementById('imagenUrl').value = prod?.imagen_url || '';
   showModal('productoModal');
 }
 function editarSeleccionado(){
@@ -78,6 +79,7 @@ async function guardarProducto(e){
     tipo_venta: document.getElementById('tipoVenta').value,
     unidad_medida: document.getElementById('unidadMedida').value,
     precio_venta: Number(document.getElementById('precioVenta').value),
+    imagen_url: document.getElementById('imagenUrl').value.trim() || null,
     contenido_neto_g: null,
     stock_minimo: Number(document.getElementById('stockMinimo').value || 0),
     activo: true,

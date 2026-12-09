@@ -65,20 +65,26 @@ def test_stock_insuficiente(seed, client):
 
 
 @pytest.mark.django_db
-def test_merma_solo_admin(seed, client):
+def test_merma_cajero_pendiente_y_aprobacion_admin(seed, client):
     login(client, 'cajero', 'cajero123')
     tomate = Producto.objects.get(sku_codigo_barras='FRU-001')
-    r = client.post('/api/inventario/merma', data={
-        'producto_id': tomate.id, 'cantidad': 100, 'unidad_medida': 'G', 'motivo': 'DANO', 'observacion': 'prueba'
-    }, content_type='application/json')
-    assert r.status_code == 403
+    stock_antes = float(Inventario.objects.get(producto=tomate).stock_actual)
 
-    # admin sí puede
-    login(client, 'admin', 'admin123')
+    # El cajero registra la merma, pero queda pendiente y no descuenta stock (Q10).
     r = client.post('/api/inventario/merma', data={
         'producto_id': tomate.id, 'cantidad': 100, 'unidad_medida': 'G', 'motivo': 'DANO', 'observacion': 'prueba'
     }, content_type='application/json')
     assert r.status_code == 200
+    merma = r.json()
+    assert merma['estado'] == 'PENDIENTE'
+    assert float(Inventario.objects.get(producto=tomate).stock_actual) == stock_antes
+
+    # El administrador aprueba y recién ahí se descuenta el stock.
+    login(client, 'admin', 'admin123')
+    r = client.post(f"/api/inventario/mermas/{merma['id']}/aprobar")
+    assert r.status_code == 200
+    assert r.json()['estado'] == 'APROBADA'
+    assert float(Inventario.objects.get(producto=tomate).stock_actual) == stock_antes - 100.0
 
 
 @pytest.mark.django_db

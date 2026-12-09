@@ -9,11 +9,13 @@ MVP web de punto de venta para fruver (frutas/verduras) con inventario y compras
 - Frontend: HTML + Tailwind CDN + JavaScript (fetch API)
 
 ## Módulos implementados (base)
-- Auth por sesión con roles (`ADMIN`, `CAJERO`)
+- Auth por sesión con roles (`ADMIN`, `CAJERO`) y permisos granulares por módulo/acción
 - POS/Caja: apertura/cierre de caja, búsqueda de productos, escaneo por código de barras (HID), venta por peso (g/kg) y por unidad, carrito mixto, cobro en efectivo, cambio, ticket en pantalla
-- Inventario: consulta de stock/alertas, merma (solo admin), movimientos
+- Inventario: consulta de stock/alertas, merma (el admin descuenta directo; el empleado deja la merma pendiente de aprobación), movimientos
 - Compras/proveedores: registro básico de proveedores y compras (entrada de stock)
-- Seed de datos demo
+- Usuarios: listado, creación, edición, cambio de contraseña y desactivación (baja lógica) desde `cuenta.html`
+- Catálogo público: `/catalogo/` con búsqueda, filtros, precio y disponibilidad; ficha estable por SKU en `/producto/{sku}/` con QR e imagen opcional
+- Seed de datos demo y catálogo completo de permisos
 
 ## Requisitos
 - Python 3.12+
@@ -78,6 +80,29 @@ python manage.py runserver
 
 ## Estructura
 - `backend/` Django apps (usuarios, productos, inventario, ventas, compras)
-- `frontend/templates` vistas HTML
+- `frontend/templates` vistas HTML canónicas (Django las sirve desde aquí)
 - `frontend/static` JS/CSS/imágenes
-- `db/` referencia SQL
+- `db/schema.sql` referencia SQL del modelo
+- `db.sqlite3` base local de desarrollo (ignorada por git)
+- `tests/` pruebas automatizadas
+- `documentacion_guias/` documentación de planificación y requerimientos
+
+> Los prototipos HTML que estaban en la raíz (`caja.html`, `login.html`, etc.) fueron eliminados: no se usaban en runtime. La única fuente de vistas es `frontend/templates`.
+
+## Documentación de planificación (Fase 0)
+- `documentacion_guias/POTS_Fase0_Definicion_PMV.md` — alcance, reglas de negocio, flujos demo y definición de terminado.
+- `documentacion_guias/POTS_Fase0_Inventario_Tecnico.md` — modelos, endpoints, interfaces, convenciones y brechas.
+- `documentacion_guias/POTS_Fase0_Checklist_Pruebas.md` — guion de pruebas manuales y evidencias.
+- `documentacion_guias/POTS_Backlog_Priorizado.md` — backlog por fases, dependencias y sprint 1.
+
+## Pruebas automatizadas
+```powershell
+python -m pytest tests
+```
+
+El `pytest.ini` de la raíz configura `backend.config.settings` y SQLite para las pruebas.
+
+## Estado del PMV
+Implementado (Fases 1–2): auth/roles, permisos granulares por endpoint, compras, inventario/Kardex, POS/caja, mermas y ajustes, CRUD real de usuarios, validación de productos, idempotencia en ventas/compras y catálogo público con ficha por SKU/QR.
+Pendiente por fases: promociones, pedidos con reserva, pago de prueba y reportes.
+

@@ -9,6 +9,9 @@ from ninja.errors import HttpError
 from backend.apps.inventario.models import Inventario, Merma, MovimientoInventario
 from backend.apps.inventario.services import aplicar_movimiento, obtener_o_crear_inventario
 from backend.apps.productos.models import Producto
+from backend.apps.usuarios.models import Accion, Modulo
+from backend.apps.usuarios.permisos import require_permiso
+from backend.apps.usuarios.services import usuario_tiene_permiso
 
 router = Router(tags=["inventario"])
 
@@ -27,17 +30,6 @@ class AjusteIn(Schema):
     producto_id: int
     stock_nuevo: float
     observacion: str = ""
-
-
-def require_auth(request):
-    if not request.user.is_authenticated:
-        raise HttpError(401, "No autenticado.")
-
-
-def require_admin(request):
-    require_auth(request)
-    if not getattr(request.user, "es_admin", False):
-        raise HttpError(403, "Solo administrador puede realizar esta acción.")
 
 
 def merma_out(m: Merma):
@@ -60,7 +52,7 @@ def merma_out(m: Merma):
 
 @router.get("/inventario")
 def listar_inventario(request, q: str = "", categoria: int | None = None, proveedor: int | None = None, alerta: str = ""):
-    require_auth(request)
+    require_permiso(request, Modulo.INVENTARIO, Accion.VER)
     qs = Producto.objects.select_related("categoria", "proveedor_principal", "inventario").filter(activo=True)
     if q:
         qs = qs.filter(Q(nombre_producto__icontains=q) | Q(sku_codigo_barras__icontains=q))
@@ -95,7 +87,7 @@ def listar_inventario(request, q: str = "", categoria: int | None = None, provee
 
 @router.post("/inventario/merma")
 def registrar_merma(request, payload: MermaIn):
-    require_auth(request)
+    require_permiso(request, Modulo.MERMAS, Accion.CREAR)
     motivo = payload.motivo
     if motivo not in MOTIVOS_MERMA_VALIDOS:
         raise HttpError(400, "Motivo de merma inválido.")
@@ -103,7 +95,7 @@ def registrar_merma(request, payload: MermaIn):
     if not producto:
         raise HttpError(404, "Producto no encontrado.")
 
-    es_admin = getattr(request.user, "es_admin", False)
+    puede_autorizar = usuario_tiene_permiso(request.user, Modulo.MERMAS, Accion.AUTORIZAR)
     try:
         with transaction.atomic():
             merma = Merma.objects.create(
@@ -115,7 +107,7 @@ def registrar_merma(request, payload: MermaIn):
                 estado=Merma.Estado.PENDIENTE,
                 solicitado_por=request.user,
             )
-            if es_admin:
+            if puede_autorizar:
                 mov = aplicar_movimiento(
                     producto_id=producto.id,
                     tipo_movimiento=MovimientoInventario.Tipo.MERMA,
@@ -139,9 +131,9 @@ def registrar_merma(request, payload: MermaIn):
 
 @router.get("/inventario/mermas")
 def listar_mermas(request, estado: str = ""):
-    require_auth(request)
+    require_permiso(request, Modulo.MERMAS, Accion.VER)
     qs = Merma.objects.select_related("producto", "solicitado_por", "resuelto_por")
-    if not getattr(request.user, "es_admin", False):
+    if not usuario_tiene_permiso(request.user, Modulo.MERMAS, Accion.AUTORIZAR):
         qs = qs.filter(solicitado_por=request.user)
     if estado:
         qs = qs.filter(estado=estado)
@@ -150,7 +142,7 @@ def listar_mermas(request, estado: str = ""):
 
 @router.post("/inventario/mermas/{merma_id}/aprobar")
 def aprobar_merma(request, merma_id: int):
-    require_admin(request)
+    require_permiso(request, Modulo.MERMAS, Accion.AUTORIZAR)
     try:
         with transaction.atomic():
             merma = Merma.objects.select_for_update().select_related("producto", "solicitado_por").get(pk=merma_id)
@@ -180,7 +172,7 @@ def aprobar_merma(request, merma_id: int):
 
 @router.post("/inventario/mermas/{merma_id}/rechazar")
 def rechazar_merma(request, merma_id: int):
-    require_admin(request)
+    require_permiso(request, Modulo.MERMAS, Accion.AUTORIZAR)
     try:
         merma = Merma.objects.select_related("producto", "solicitado_por").get(pk=merma_id)
         if merma.estado != Merma.Estado.PENDIENTE:
@@ -198,7 +190,7 @@ def rechazar_merma(request, merma_id: int):
 
 @router.post("/inventario/ajuste")
 def ajustar_inventario(request, payload: AjusteIn):
-    require_admin(request)
+    require_permiso(request, Modulo.INVENTARIO, Accion.AUTORIZAR)
     producto = Producto.objects.filter(pk=payload.producto_id, activo=True).first()
     if not producto:
         raise HttpError(404, "Producto no encontrado.")
@@ -243,7 +235,7 @@ def ajustar_inventario(request, payload: AjusteIn):
 
 @router.get("/inventario/movimientos")
 def listar_movimientos(request, producto_id: int | None = None):
-    require_auth(request)
+    require_permiso(request, Modulo.INVENTARIO, Accion.VER)
     qs = MovimientoInventario.objects.select_related("producto", "empleado")
     if producto_id:
         qs = qs.filter(producto_id=producto_id)

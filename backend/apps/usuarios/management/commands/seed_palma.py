@@ -4,7 +4,7 @@ from django.core.management.base import BaseCommand
 
 from backend.apps.inventario.services import obtener_o_crear_inventario
 from backend.apps.productos.models import Categoria, Producto, Proveedor
-from backend.apps.usuarios.models import Empleado
+from backend.apps.usuarios.models import Accion, Empleado, Modulo, Permiso, UsuarioPermiso
 from backend.apps.ventas.models import Cliente
 
 
@@ -36,6 +36,35 @@ class Command(BaseCommand):
         cajero.rol = Empleado.Roles.CAJERO
         cajero.nombre_completo = "Cajero Palma"
         cajero.save()
+
+        # Catálogo completo de permisos granulares (módulo × acción).
+        permisos = {}
+        for modulo in Modulo.values:
+            for accion in Accion.values:
+                permiso, _ = Permiso.objects.get_or_create(modulo=modulo, accion=accion)
+                permisos[(modulo, accion)] = permiso
+
+        # Permisos mínimos del cajero para operar el POS sin privilegios sensibles.
+        permisos_cajero = [
+            (Modulo.VENTAS, Accion.VER),
+            (Modulo.VENTAS, Accion.CREAR),
+            (Modulo.VENTAS, Accion.EDITAR),
+            (Modulo.CAJA, Accion.VER),
+            (Modulo.CAJA, Accion.CREAR),
+            (Modulo.PRODUCTOS, Accion.VER),
+            (Modulo.INVENTARIO, Accion.VER),
+            (Modulo.COMPRAS, Accion.VER),
+            (Modulo.MERMAS, Accion.VER),
+            (Modulo.MERMAS, Accion.CREAR),
+            (Modulo.PEDIDOS, Accion.VER),
+            (Modulo.PEDIDOS, Accion.EDITAR),
+        ]
+        for clave in permisos_cajero:
+            UsuarioPermiso.objects.get_or_create(
+                usuario=cajero,
+                permiso=permisos[clave],
+                defaults={"concedido_por": admin},
+            )
 
         Cliente.objects.get_or_create(nombre_cliente="Consumidor final", documento_identidad=None)
 

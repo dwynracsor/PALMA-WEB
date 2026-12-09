@@ -77,6 +77,7 @@ class Factura(models.Model):
     monto_recibido = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     cambio = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PAGADA)
+    idempotency_key = models.CharField(max_length=64, unique=True, null=True, blank=True)
     motivo_anulacion = models.CharField(max_length=255, blank=True, default="")
     fecha_anulacion = models.DateTimeField(null=True, blank=True)
     anulada_por = models.ForeignKey(
@@ -93,7 +94,12 @@ class DetalleFactura(models.Model):
     producto = models.ForeignKey("productos.Producto", on_delete=models.PROTECT)
     cantidad = models.DecimalField(max_digits=12, decimal_places=3)  # g o und
     unidad_medida = models.CharField(max_length=3)
-    precio_unitario = models.DecimalField(max_digits=12, decimal_places=2)
+    precio_unitario = models.DecimalField(max_digits=12, decimal_places=2)  # precio aplicado (con promo)
+    precio_base = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    promocion = models.ForeignKey(
+        "productos.Promocion", on_delete=models.SET_NULL, null=True, blank=True, related_name="detalles_factura"
+    )
+    descuento_promocion = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     subtotal_linea = models.DecimalField(max_digits=12, decimal_places=2)
 
     class Meta:

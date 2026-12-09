@@ -9,6 +9,7 @@ class FacturaCompra(models.Model):
     fecha_compra = models.DateTimeField()
     total_compra = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     observacion = models.CharField(max_length=255, blank=True, default="")
+    idempotency_key = models.CharField(max_length=64, unique=True, null=True, blank=True)
     creada_en = models.DateTimeField(auto_now_add=True)
 
     class Meta:

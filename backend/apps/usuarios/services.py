@@ -18,9 +18,10 @@ def permisos_de(usuario) -> list[Permiso]:
         return list(Permiso.objects.all())
     if usuario is None or not getattr(usuario, "is_authenticated", False):
         return []
-    return list(
-        UsuarioPermiso.objects.filter(usuario=usuario).values_list("permiso__modulo", "permiso__accion").distinct()
-    )
+    return [
+        asignacion.permiso
+        for asignacion in UsuarioPermiso.objects.filter(usuario=usuario).select_related("permiso")
+    ]
 
 
 def registrar_evento_auditoria(usuario, accion: str, metadata: dict | None = None) -> None:

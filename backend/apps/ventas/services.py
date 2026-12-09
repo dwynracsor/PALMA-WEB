@@ -8,6 +8,9 @@ from django.utils import timezone
 from backend.apps.inventario.models import MovimientoInventario
 from backend.apps.inventario.services import aplicar_movimiento, calcular_subtotal, normalizar_a_base
 from backend.apps.productos.models import Producto
+from backend.apps.productos.services import calcular_precio_vigente
+from backend.apps.usuarios.models import Accion, Modulo
+from backend.apps.usuarios.services import usuario_tiene_permiso
 from backend.apps.ventas.models import (
     CajaSesion,
     Cliente,
@@ -73,6 +76,17 @@ def _normalizar_pagos(payload: dict, total: Decimal):
 
 @transaction.atomic
 def crear_venta(*, empleado, payload: dict) -> Factura:
+    key = (payload.get("idempotency_key") or "").strip() or None
+    if key:
+        existente = (
+            Factura.objects.select_related("empleado", "cliente")
+            .prefetch_related("detalles__producto", "pagos")
+            .filter(idempotency_key=key, empleado=empleado)
+            .first()
+        )
+        if existente is not None:
+            return existente
+
     caja = obtener_caja_abierta(empleado)
     if not caja:
         raise ValueError("No hay una caja abierta para este cajero.")
@@ -102,6 +116,7 @@ def crear_venta(*, empleado, payload: dict) -> Factura:
         monto_recibido=Decimal("0"),
         cambio=Decimal("0"),
         estado=Factura.Estado.PAGADA,
+        idempotency_key=key,
     )
 
     subtotal = Decimal("0")
@@ -115,7 +130,9 @@ def crear_venta(*, empleado, payload: dict) -> Factura:
         if producto.tipo_venta == Producto.TipoVenta.UNIDAD:
             unidad = "UND"
 
-        subtotal_linea = calcular_subtotal(producto, cantidad, unidad)
+        precio = calcular_precio_vigente(producto)
+        subtotal_linea = calcular_subtotal(producto, cantidad, unidad, precio_unitario=precio.precio_final)
+        subtotal_base_linea = calcular_subtotal(producto, cantidad, unidad, precio_unitario=precio.precio_base)
         subtotal += subtotal_linea
 
         DetalleFactura.objects.create(
@@ -123,7 +140,10 @@ def crear_venta(*, empleado, payload: dict) -> Factura:
             producto=producto,
             cantidad=cantidad,
             unidad_medida=unidad,
-            precio_unitario=producto.precio_venta,
+            precio_unitario=precio.precio_final,
+            precio_base=precio.precio_base,
+            promocion=precio.promocion,
+            descuento_promocion=(subtotal_base_linea - subtotal_linea).quantize(Decimal("0.01")),
             subtotal_linea=subtotal_linea,
         )
 
@@ -189,9 +209,10 @@ def anular_venta(*, factura_id: int, empleado, motivo: str) -> Factura:
     es_admin = getattr(empleado, "es_admin", False)
     limite = factura.fecha_factura + timedelta(minutes=ANULACION_VENTANA_MINUTOS)
     if not es_admin and timezone.now() > limite:
-        raise PermissionError(
-            f"Fuera del plazo de {ANULACION_VENTANA_MINUTOS} minutos. Requiere autorización de administrador."
-        )
+        if not usuario_tiene_permiso(empleado, Modulo.VENTAS, Accion.AUTORIZAR):
+            raise PermissionError(
+                f"Fuera del plazo de {ANULACION_VENTANA_MINUTOS} minutos. Requiere autorización de administrador."
+            )
 
     motivo = (motivo or "").strip()
     if not motivo:
@@ -336,8 +357,9 @@ def registrar_movimiento_caja(*, sesion: CajaSesion, empleado, tipo: str, monto,
     monto = _d(monto)
     if monto <= 0:
         raise ValueError("El monto debe ser mayor que cero.")
-    if tipo == MovimientoCaja.Tipo.RETIRO and not getattr(empleado, "es_admin", False) and autorizado_por is None:
-        raise PermissionError("Solo un administrador puede autorizar retiros de caja.")
+    if tipo == MovimientoCaja.Tipo.RETIRO and autorizado_por is None:
+        if not usuario_tiene_permiso(empleado, Modulo.CAJA, Accion.AUTORIZAR):
+            raise PermissionError("Se requiere permiso de autorización para retiros de caja.")
 
     return MovimientoCaja.objects.create(
         sesion_caja=sesion,

@@ -86,21 +86,22 @@
                 role: "Administrador",
                 layout: "grid-cols-3",
                 items: [
-                    { label: "VENTAS", span: "" },
-                    { label: "INVENTARIOS", span: "" },
-                    { label: "CUENTA", span: "row-span-2" },
-                    { label: "FINANZAS", span: "" },
-                    { label: "PERSONAL", span: "" }
+                    { label: "VENTAS", path: "/caja/" },
+                    { label: "INVENTARIOS", path: "/inventario/" },
+                    { label: "PROMOCIONES", path: "/promociones/" },
+                    { label: "COMPRAS", path: "/compras/" },
+                    { label: "CUENTA", path: "/cuenta/" },
+                    { label: "PERSONAL", path: "/cuenta/" }
                 ]
             },
             cajero: {
                 role: "Cajero",
                 layout: "grid-cols-3",
                 items: [
-                    { label: "VENTAS", span: "col-span-3" },
-                    { label: "FINANZAS", span: "" },
-                    { label: "PERSONAL", span: "" },
-                    { label: "INVENTARIOS", span: "" }
+                    { label: "VENTAS", path: "/caja/", span: "col-span-3" },
+                    { label: "INVENTARIOS", path: "/inventario/" },
+                    { label: "COMPRAS", path: "/compras/" },
+                    { label: "PERSONAL", path: "/cuenta/" }
                 ]
             }
         };
@@ -114,11 +115,9 @@
             menuContainer.innerHTML = `
                 <div class="grid ${config.layout} gap-6 w-full h-[70vh]">
                     ${config.items.map(item => {
-                        // CONEXIÓN A CAJA: Si es ventas, agrega la redirección al hacer clic
-                        const action = item.label === 'VENTAS' ? "window.location.href='/caja/'" : "";
-                        
+                        const action = item.path ? `window.location.href='${item.path}'` : "";
                         return `
-                            <div onclick="${action}" class="menu-card ${item.span} rounded-[40px] flex items-center justify-center shadow-2xl">
+                            <div onclick="${action}" class="menu-card ${item.span || ''} rounded-[40px] flex items-center justify-center shadow-2xl">
                                 <span class="text-2xl font-black tracking-widest uppercase">${item.label}</span>
                             </div>
                         `;

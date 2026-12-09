@@ -80,10 +80,11 @@ def aplicar_movimiento(
     )
 
 
-def calcular_subtotal(producto: Producto, cantidad: Decimal, unidad_medida: str) -> Decimal:
+def calcular_subtotal(producto: Producto, cantidad: Decimal, unidad_medida: str, precio_unitario=None) -> Decimal:
     cantidad = Decimal(str(cantidad))
     if cantidad <= 0:
         raise ValueError("La cantidad debe ser mayor que cero.")
+    precio = Decimal(str(precio_unitario)) if precio_unitario is not None else producto.precio_venta
     if producto.tipo_venta == Producto.TipoVenta.PESO:
         if unidad_medida == "KG":
             gramos = cantidad * Decimal("1000")
@@ -91,9 +92,9 @@ def calcular_subtotal(producto: Producto, cantidad: Decimal, unidad_medida: str)
             gramos = cantidad
         else:
             raise ValueError("Unidad inválida para producto por peso.")
-        subtotal = (producto.precio_venta * (gramos / Decimal("1000")))
+        subtotal = precio * (gramos / Decimal("1000"))
     else:
         if unidad_medida != "UND":
             raise ValueError("Unidad inválida para producto por unidad.")
-        subtotal = producto.precio_venta * cantidad
+        subtotal = precio * cantidad
     return subtotal.quantize(Decimal("0.01"))
