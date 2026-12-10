@@ -15,6 +15,10 @@ MVP web de punto de venta para fruver (frutas/verduras) con inventario y compras
 - Compras/proveedores: registro básico de proveedores y compras (entrada de stock)
 - Usuarios: listado, creación, edición, cambio de contraseña y desactivación (baja lógica) desde `cuenta.html`
 - Catálogo público: `/catalogo/` con búsqueda, filtros, precio y disponibilidad; ficha estable por SKU en `/producto/{sku}/` con QR e imagen opcional
+- Promociones simples: CRUD admin en `/promociones/` (porcentaje o precio especial, vigencia), precio vigente único compartido por POS y catálogo, y promoción aplicada registrada en la venta
+- Pedidos digitales: API pública para crear pedidos con reserva transaccional (60 min), panel interno `/pedidos/` con cambio de estado, expiración automática (`expirar_reservas`) y descuento de stock al entregar
+- Pago de prueba (simulado): endpoint interno para marcar pago APROBADO/PENDIENTE/RECHAZADO (`es_prueba=true`, sin datos reales); rechazado cancela y libera reserva
+- Reportes admin: `/reportes/` con ventas por rango, inventario (bajo/sin stock y valor estimado), mermas y pedidos por estado
 - Seed de datos demo y catálogo completo de permisos
 
 ## Requisitos
@@ -103,6 +107,7 @@ python -m pytest tests
 El `pytest.ini` de la raíz configura `backend.config.settings` y SQLite para las pruebas.
 
 ## Estado del PMV
-Implementado (Fases 1–2): auth/roles, permisos granulares por endpoint, compras, inventario/Kardex, POS/caja, mermas y ajustes, CRUD real de usuarios, validación de productos, idempotencia en ventas/compras y catálogo público con ficha por SKU/QR.
-Pendiente por fases: promociones, pedidos con reserva, pago de prueba y reportes.
+Implementado (Fases 1–6, base técnica): auth/roles, permisos granulares por endpoint, compras, inventario/Kardex, POS/caja, mermas y ajustes, CRUD real de usuarios, validación de productos, idempotencia en ventas/compras, catálogo público con ficha por SKU/QR, promociones simples con precio vigente compartido, pedidos digitales con reserva de inventario, pago de prueba simulado y reportes admin (ventas, inventario, mermas, pedidos).
+
+Pendiente operativo para cierre formal: ejecutar DF-01..DF-08 con evidencias, completar checklist de aceptación y demo reproducible.
 

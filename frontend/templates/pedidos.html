@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PALMA - Pedidos</title>
+  <link rel="icon" type="image/x-icon" href="/static/img/logo_palma.ico">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { sans: ['Montserrat', 'sans-serif'] },
+        colors: { brand: { DEFAULT: '#1a7c3e', light: '#25a355', dark: '#125b2d', muted: '#e8f5ee', border: '#b6dfc6' } } } }
+    };
+  </script>
+  <style> body { font-family: 'Montserrat', sans-serif; } </style>
+</head>
+<body class="min-h-screen bg-[#f0f4f1] text-gray-800">
+  <header class="bg-white border-b border-brand-border">
+    <div class="max-w-7xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a href="/dashboard/admin/" class="w-10 h-10 rounded-xl bg-brand-muted text-brand flex items-center justify-center font-black hover:bg-brand hover:text-white transition-colors">←</a>
+        <div>
+          <p class="text-[10px] font-black uppercase tracking-[.25em] text-gray-400">Operación</p>
+          <h1 class="text-xl font-black text-brand tracking-tight leading-none">Pedidos digitales</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="cargarPedidos()" class="px-4 py-2 rounded-xl border border-brand-border text-brand text-xs font-black uppercase tracking-wider hover:bg-brand-muted">Actualizar</button>
+        <a href="/catalogo/" target="_blank" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-black uppercase tracking-wider hover:bg-brand-light">Ver catálogo</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-5 py-6 grid lg:grid-cols-[1.1fr_.9fr] gap-5">
+    <section class="bg-white rounded-[24px] border border-brand-border overflow-hidden">
+      <div class="p-5 border-b border-gray-100 flex flex-col sm:flex-row gap-3 sm:items-end justify-between">
+        <div>
+          <h2 class="font-black text-brand uppercase tracking-tight">Panel de pedidos</h2>
+          <p class="text-[11px] font-bold text-gray-400 mt-1">Las reservas vencidas se liberan automáticamente al consultar.</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="q" oninput="render()" placeholder="Buscar pedido o cliente" class="px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold w-56">
+          <select id="fEstado" onchange="render()" class="px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold">
+            <option value="">Todos</option>
+            <option value="CREADO">Creado</option>
+            <option value="PAGO_PENDIENTE">Pago pendiente</option>
+            <option value="PAGADO">Pagado</option>
+            <option value="EN_PREPARACION">En preparación</option>
+            <option value="LISTO">Listo / en camino</option>
+            <option value="ENTREGADO">Entregado</option>
+            <option value="CANCELADO">Cancelado</option>
+            <option value="VENCIDO">Vencido</option>
+          </select>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-left text-[10px] uppercase tracking-widest text-gray-400">
+            <tr>
+              <th class="px-4 py-3">Pedido</th>
+              <th class="px-4 py-3">Cliente</th>
+              <th class="px-4 py-3">Entrega</th>
+              <th class="px-4 py-3 text-right">Total</th>
+              <th class="px-4 py-3 text-center">Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"><tr><td colspan="5" class="px-4 py-10 text-center text-gray-400">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-[24px] border border-brand-border p-5 min-h-[420px]">
+      <p class="text-[10px] font-black uppercase tracking-[.25em] text-gray-400">Detalle</p>
+      <div id="detalleVacio" class="mt-10 text-center text-gray-400 text-sm font-semibold">Selecciona un pedido para ver el detalle.</div>
+      <div id="detalle" class="hidden mt-4 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 id="dNumero" class="text-2xl font-black text-brand tracking-tight"></h3>
+            <p id="dCliente" class="text-sm font-semibold text-gray-600 mt-1"></p>
+            <p id="dContacto" class="text-xs text-gray-400 font-semibold"></p>
+          </div>
+          <span id="dEstado" class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider"></span>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-brand-muted/50 border border-brand-border p-3"><p class="font-black text-gray-400 uppercase tracking-widest text-[9px]">Entrega</p><p id="dEntrega" class="font-bold text-gray-700 mt-1"></p></div>
+          <div class="rounded-xl bg-brand-muted/50 border border-brand-border p-3"><p class="font-black text-gray-400 uppercase tracking-widest text-[9px]">Reserva expira</p><p id="dExpira" class="font-bold text-gray-700 mt-1"></p></div>
+        </div>
+        <div id="dDireccionWrap" class="text-xs hidden"><p class="font-black text-gray-400 uppercase tracking-widest text-[9px]">Dirección / notas</p><p id="dDireccion" class="font-semibold text-gray-600 mt-1"></p></div>
+        <div>
+          <p class="font-black text-gray-400 uppercase tracking-widest text-[9px] mb-2">Productos</p>
+          <div id="dItems" class="space-y-2"></div>
+        </div>
+        <div class="flex justify-between items-center border-t border-gray-100 pt-3">
+          <span class="text-sm font-bold text-gray-500">Total</span>
+          <span id="dTotal" class="text-2xl font-black text-brand"></span>
+        </div>
+        <div class="border-t border-gray-100 pt-4">
+          <p class="font-black text-gray-400 uppercase tracking-widest text-[9px] mb-2">Pago de prueba (simulado)</p>
+          <div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 mb-3">
+            <p class="text-[10px] font-black uppercase tracking-wider text-amber-700">SIMULADO · No procesa dinero real</p>
+            <p id="dPagoEstado" class="text-[11px] font-semibold text-amber-800 mt-1">Sin pago registrado.</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button onclick="simularPago('APROBADO')" class="px-3 py-2 rounded-xl bg-green-600 text-white text-[10px] font-black uppercase tracking-wider hover:bg-green-500">Aprobar</button>
+            <button onclick="simularPago('PENDIENTE')" class="px-3 py-2 rounded-xl bg-yellow-500 text-white text-[10px] font-black uppercase tracking-wider hover:bg-yellow-400">Pendiente</button>
+            <button onclick="simularPago('RECHAZADO')" class="px-3 py-2 rounded-xl bg-red-500 text-white text-[10px] font-black uppercase tracking-wider hover:bg-red-400">Rechazar</button>
+          </div>
+          <p class="text-[10px] text-gray-400 font-semibold mt-2">Aprobado marca PAGADO. Rechazado cancela y libera reserva. Pendiente deja el pedido en PAGO_PENDIENTE.</p>
+        </div>
+
+        <div class="border-t border-gray-100 pt-4">
+          <p class="font-black text-gray-400 uppercase tracking-widest text-[9px] mb-2">Cambiar estado</p>
+          <div class="flex gap-2">
+            <select id="nuevoEstado" class="flex-1 px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold"></select>
+            <button onclick="cambiarEstado()" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-black uppercase tracking-wider hover:bg-brand-light">Aplicar</button>
+          </div>
+          <input id="motivoEstado" placeholder="Motivo / observación (opcional)" class="mt-2 w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold">
+          <p id="dAyuda" class="text-[10px] text-gray-400 font-semibold mt-2"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/pedidos.js"></script>
+</body>
+</html>

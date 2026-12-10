@@ -7,7 +7,7 @@ from ninja import Router, Schema
 from ninja.errors import HttpError
 
 from backend.apps.inventario.models import Inventario, Merma, MovimientoInventario
-from backend.apps.inventario.services import aplicar_movimiento, obtener_o_crear_inventario
+from backend.apps.inventario.services import aplicar_movimiento, cantidad_reservada_producto, obtener_o_crear_inventario
 from backend.apps.productos.models import Producto
 from backend.apps.usuarios.models import Accion, Modulo
 from backend.apps.usuarios.permisos import require_permiso
@@ -65,8 +65,12 @@ def listar_inventario(request, q: str = "", categoria: int | None = None, provee
     for p in qs.order_by("nombre_producto"):
         inv = p.inventario if hasattr(p, "inventario") else obtener_o_crear_inventario(p)
         stock = Decimal(inv.stock_actual)
+        reservado = cantidad_reservada_producto(p.id)
+        disponible = stock - reservado
+        if disponible < 0:
+            disponible = Decimal("0")
         minimo = Decimal(p.stock_minimo)
-        estado = "SIN_STOCK" if stock <= 0 else ("BAJO_STOCK" if stock <= minimo else "OK")
+        estado = "SIN_STOCK" if disponible <= 0 else ("BAJO_STOCK" if disponible <= minimo else "OK")
         if alerta and estado != alerta:
             continue
         data.append({
@@ -78,6 +82,8 @@ def listar_inventario(request, q: str = "", categoria: int | None = None, provee
             "tipo_venta": p.tipo_venta,
             "unidad_medida": p.unidad_medida,
             "stock_actual": float(stock),
+            "stock_reservado": float(reservado),
+            "stock_disponible": float(disponible),
             "stock_minimo": float(minimo),
             "alerta": estado,
             "actualizado_en": inv.actualizado_en.isoformat() if inv.actualizado_en else None,

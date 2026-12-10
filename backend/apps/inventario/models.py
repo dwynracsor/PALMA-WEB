@@ -29,6 +29,7 @@ class MovimientoInventario(models.Model):
         MERMA = "MERMA", "Merma"
         AJUSTE = "AJUSTE", "Ajuste"
         ANULACION = "ANULACION", "Anulación"
+        PEDIDO = "PEDIDO", "Pedido"
 
     class Direccion(models.TextChoices):
         ENTRADA = "ENTRADA", "Entrada"

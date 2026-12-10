@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "backend.apps.inventario",
     "backend.apps.ventas",
     "backend.apps.compras",
+    "backend.apps.pedidos",
 ]
 
 MIDDLEWARE = [

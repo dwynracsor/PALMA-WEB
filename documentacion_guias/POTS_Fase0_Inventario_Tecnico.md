@@ -54,6 +54,7 @@
 | `Categoria` | `nombre_categoria` | Única |
 | `Proveedor` | `nombre_empresa`, `nit`, contacto, `activo` | — |
 | `Producto` | `sku_codigo_barras`, `nombre_producto`, categoría, proveedor principal, `tipo_venta` (`PESO`/`UNIDAD`), `unidad_medida` (`G`/`KG`/`UND`), `precio_venta`, `imagen_url`, `contenido_neto_g`, `stock_minimo`, `activo` | Precio por KG para peso o por UND para unidad; imagen pública opcional |
+| `Promocion` | producto, tipo (`PORCENTAJE`/`PRECIO_ESPECIAL`), valor, fecha_inicio, fecha_fin, activa, creada_por | Promoción simple por producto; vigencia y validación en modelo/servicio |
 
 ### 2.3 Inventario
 
@@ -71,7 +72,7 @@
 | `MovimientoCaja` | sesión, tipo (`INGRESO`/`RETIRO`), monto, motivo, autorizado_por | Retiros requieren autorización |
 | `Cliente` | nombre, documento, teléfono, email, dirección | Consumidor final por defecto |
 | `Factura` | número, sesión, empleado, cliente, subtotal, descuento, total, método de pago, montos, estado, anulación | — |
-| `DetalleFactura` | factura, producto, cantidad, unidad, precio, subtotal | — |
+| `DetalleFactura` | factura, producto, cantidad, unidad, precio aplicado, `precio_base`, `promocion`, `descuento_promocion`, subtotal | Conserva la promoción aplicada en la venta |
 | `Pago` | factura, método, monto, estado, referencia | Estados aprobado/pendiente/rechazado |
 | `Devolucion` / `DetalleDevolucion` | factura, motivo, total, productos, `vendible` | Reingresa stock solo si `vendible=True` |
 

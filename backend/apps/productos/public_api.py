@@ -4,6 +4,7 @@ from django.db.models import Q
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
+from backend.apps.inventario.services import cantidad_reservada_producto
 from backend.apps.productos.models import Producto
 from backend.apps.productos.services import calcular_precio_vigente
 
@@ -23,6 +24,7 @@ class PublicProductoOut(Schema):
     ahorro: float
     imagen_url: str | None
     stock_actual: float
+    stock_disponible: float
     alerta: str
     disponible: bool
     promocion: str | None
@@ -33,10 +35,14 @@ def _serialize_publico(p: Producto) -> dict:
     """Misma fuente de precio/stock que usa el POS, sin exigir autenticación."""
     inv = getattr(p, "inventario", None)
     stock = Decimal(inv.stock_actual) if inv is not None else Decimal("0")
+    reservado = cantidad_reservada_producto(p.id)
+    disponible = stock - reservado
+    if disponible < 0:
+        disponible = Decimal("0")
     minimo = Decimal(p.stock_minimo or 0)
-    if stock <= 0:
+    if disponible <= 0:
         alerta = "SIN_STOCK"
-    elif stock <= minimo:
+    elif disponible <= minimo:
         alerta = "BAJO_STOCK"
     else:
         alerta = "OK"
@@ -55,8 +61,9 @@ def _serialize_publico(p: Producto) -> dict:
         "ahorro": float(precio.ahorro),
         "imagen_url": p.imagen_url or None,
         "stock_actual": float(stock),
+        "stock_disponible": float(disponible),
         "alerta": alerta,
-        "disponible": stock > 0,
+        "disponible": disponible > 0,
         "promocion": promocion.descripcion if promocion else None,
         "promocion_fin": promocion.fecha_fin.isoformat() if promocion else None,
     }

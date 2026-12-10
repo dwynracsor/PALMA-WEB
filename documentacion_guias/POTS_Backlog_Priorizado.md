@@ -85,6 +85,8 @@
 
 **Decisión:** el PMV implementa una promo simple por producto y no acumula (Q29 completa queda post-MVP).
 
+> **Estado:** Fase 3 cerrada el 2026-12-09. Modelo `Promocion`, servicio único `calcular_precio_vigente` (POS + catálogo), CRUD admin en `/promociones/`, precio promocional visible en POS/web y detalle de venta con promoción/descuento registrado. Si hay conflicto, se aplica la promoción de mayor beneficio.
+
 ---
 
 ### Fase 4 — Pedidos digitales y reservas (P1)
@@ -104,6 +106,8 @@
 | F4-09 | Pruebas de concurrencia | Dos pedidos no comprometen más stock del disponible | P0 | 1 d |
 
 **Dependencia:** Fase 3 (precio vigente) y Fase 1 (permisos/transacciones).
+
+> **Estado:** Fase 4 cerrada el 2026-12-09. Pedido público (`POST /api/public/pedidos`) con reserva transaccional de 60 min, panel interno `/pedidos/` con estados, expiración por comando/verificación perezosa y descuento de stock al entregar. La disponibilidad pública/POS considera reservas activas. La prueba de concurrencia real queda marcada para motor con bloqueo por fila (MySQL/Postgres); en SQLite se omite.
 
 ---
 
@@ -136,6 +140,8 @@
 | F6-06 | Pruebas E2E de los 8 flujos | DF-01 a DF-08 en `OK` con evidencias | P1 | 1 d |
 | F6-07 | Documentación final | Manual admin/empleado, arquitectura, modelo de datos y limitaciones | P1 | 1 d |
 | F6-08 | Cierre y demostración | Checklist firmado y demo reproducible | P1 | 0.5 d |
+
+> **Estado:** Fase 6 cerrada (base técnica) el 2026-12-09. Reportes admin implementados: ventas (rango/totales/método), inventario (stock bajo/sin stock/valor estimado, considera reservas), mermas (fecha/estado/motivo) y pedidos (estado/rango). UI `/reportes/` (admin) + API `/api/reportes/*` con permiso `REPORTES:VER`. Pruebas automatizadas F6 agregadas y suite completa en verde. Pendiente operativo (manual): ejecutar DF-01..DF-08 con evidencias y firmar checklist/demo.
 
 ---
 
@@ -223,4 +229,4 @@ Una historia entra a desarrollo solo si:
 
 ## 8. Próximo paso
 
-La Fase 2 (catálogo público y QR) quedó cerrada. El siguiente trabajo es la **Fase 3 (promociones simples)**: modelo `Promocion`, servicio único de precio vigente usado por POS y catálogo, CRUD admin y pruebas de vigencia.
+La Fase 6 quedó cerrada a nivel técnico (reportes + pruebas automatizadas + docs base). Para cierre formal del PMV falta la validación operativa manual: ejecutar los 8 flujos DF-01..DF-08 con evidencias, completar checklist de aceptación y realizar demo reproducible (ver `POTS_Fase0_Checklist_Pruebas.md`). Post-MVP: ítems PM-01..PM-10.

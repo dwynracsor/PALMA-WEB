@@ -1,7 +1,8 @@
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Sum
+from django.utils import timezone
 
 from backend.apps.productos.models import Producto
 
@@ -41,6 +42,7 @@ def aplicar_movimiento(
     observacion: str = "",
     factura=None,
     factura_compra=None,
+    excluir_pedido_id: int | None = None,
 ) -> MovimientoInventario:
     producto = Producto.objects.select_for_update().get(pk=producto_id)
     inv = Inventario.objects.select_for_update().filter(producto=producto).first()
@@ -55,9 +57,11 @@ def aplicar_movimiento(
     if direccion == MovimientoInventario.Direccion.ENTRADA:
         stock_despues = stock_antes + cantidad_base
     else:
-        if stock_antes < cantidad_base:
+        reservado = cantidad_reservada_producto(producto.id, excluir_pedido_id=excluir_pedido_id)
+        disponible = (stock_antes - reservado).quantize(Decimal("0.001"))
+        if disponible < cantidad_base:
             raise ValueError(
-                f"Stock insuficiente para {producto.nombre_producto}. Disponible: {stock_antes}, requerido: {cantidad_base}."
+                f"Stock insuficiente para {producto.nombre_producto}. Disponible: {disponible}, requerido: {cantidad_base}."
             )
         stock_despues = stock_antes - cantidad_base
 
@@ -98,3 +102,28 @@ def calcular_subtotal(producto: Producto, cantidad: Decimal, unidad_medida: str,
             raise ValueError("Unidad inválida para producto por unidad.")
         subtotal = precio * cantidad
     return subtotal.quantize(Decimal("0.01"))
+
+
+def cantidad_reservada_producto(producto_id: int, *, excluir_pedido_id: int | None = None) -> Decimal:
+    """Cantidad comprometida por reservas activas (unidad base: g/und)."""
+    # Import local para evitar dependencia circular en carga de apps.
+    from backend.apps.pedidos.models import ReservaInventario
+
+    ahora = timezone.now()
+    qs = ReservaInventario.objects.filter(
+        producto_id=producto_id,
+        estado=ReservaInventario.Estado.ACTIVA,
+        vence_en__gt=ahora,
+    )
+    if excluir_pedido_id is not None:
+        qs = qs.exclude(pedido_id=excluir_pedido_id)
+    total = qs.aggregate(total=Sum("cantidad_base"))["total"]
+    return Decimal(total or 0).quantize(Decimal("0.001"))
+
+
+def stock_disponible_producto(producto: Producto, *, excluir_pedido_id: int | None = None) -> Decimal:
+    """Stock real menos reservas activas vigentes."""
+    inv = obtener_o_crear_inventario(producto)
+    reservado = cantidad_reservada_producto(producto.id, excluir_pedido_id=excluir_pedido_id)
+    disponible = (Decimal(inv.stock_actual) - reservado).quantize(Decimal("0.001"))
+    return disponible if disponible > 0 else Decimal("0.000")
